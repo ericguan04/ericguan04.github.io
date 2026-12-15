@@ -1,0 +1,13 @@
+# Dependencies & build
+node_modules
+dist
+dist-ssr
+*.local
+
+# macOS
+.DS_Store
+
+# Private source documents — never commit transcript or personal statements publicly
+Eric Guan Official Transcript.pdf
+*Personal Statement*.pdf
+Eric Guan Academic CV.pdf
