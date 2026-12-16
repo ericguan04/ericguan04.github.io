@@ -1,3 +1,5 @@
+export type FigureId = 'cryo-rt' | 'natural-vs-designed' | 'liquid-handler'
+
 export interface WorkItem {
   id: string
   category: 'research' | 'project'
@@ -9,7 +11,7 @@ export interface WorkItem {
   summary: string
   details: string[]
   tags: string[]
-  featured?: boolean
+  figureId?: FigureId
   poster?: string
 }
 
@@ -34,29 +36,46 @@ export const PROFILE = {
   github: 'https://github.com/ericguan04',
   linkedin: 'https://linkedin.com/in/ericguan04',
   cvUrl: './Eric_Guan_CV.pdf',
-  headline: 'Closing the loop between generative protein modeling and robotic experimentation.',
+  headline:
+    'Closing the loop between generative protein modeling and robotic experimentation.',
   intro:
     'I am a computational structural biology researcher at the CUNY Advanced Science Research Center (Keedy Lab) and a Macaulay Honors CS & Math Valedictorian from Hunter College. My work sits at the intersection of protein conformational dynamics, deep learning, and open-source lab automation.',
 }
 
 export const RESEARCH_AND_PROJECTS: WorkItem[] = [
   {
-    id: 'protein-dynamics',
+    id: 'cryo-to-rt',
     category: 'research',
     eyebrow: 'CUNY ASRC · Keedy Lab',
-    title: 'Protein Conformational Dynamics & Cryo-to-RT Ensemble Prediction',
+    title: 'Predicting Room-Temperature Protein Ensembles from Cryo Structures',
+    period: '2026 – Present',
+    institution: 'CUNY Advanced Science Research Center',
+    advisorOrAward: 'Advisor: Daniel Keedy, PhD · NSF RaMP Fellowship',
+    summary:
+      'Over 90% of PDB structures are collected at cryogenic temperatures (~100 K), artificially freezing out native dynamics. I am developing a machine learning framework to predict room-temperature dynamic ensembles directly from cryogenic crystallographic inputs.',
+    details: [
+      'Drawing inspiration from cryo-to-RT solvent prediction methods like ColdBrew, I use a high-throughput qFit multiconformer pipeline on paired cryogenic and room-temperature crystal structures.',
+      'Early analysis shows crystallographic B-factors capture a promising predictive signal for temperature-dependent conformational shifts, pointing toward a scalable way to generate dynamics-rich training data for generative protein models.',
+    ],
+    tags: ['Python', 'PyTorch', 'qFit', 'Cryo-to-RT', 'B-Factors', 'HPC / Slurm'],
+    figureId: 'cryo-rt',
+  },
+  {
+    id: 'natural-vs-designed',
+    category: 'research',
+    eyebrow: 'CUNY ASRC · Keedy Lab',
+    title: 'Conformational Flexibility & Allostery in Natural vs. De Novo Proteins',
     period: 'Sep 2025 – Present',
     institution: 'CUNY Advanced Science Research Center',
-    advisorOrAward: 'Advisor: Daniel Keedy, PhD · NSF RaMP & Goldsmith Grant',
+    advisorOrAward: 'Advisor: Daniel Keedy, PhD · Horace W. Goldsmith Grant',
     summary:
-      'Investigating how de novo designed proteins differ dynamically from natural enzymes—and building machine learning models to recover room-temperature protein ensembles from cryogenic crystal structures.',
+      'Quantifying how two decades of experimentally validated de novo designed proteins differ dynamically from structurally matched natural proteins—and why static design pipelines struggle to reproduce native allostery and catalysis.',
     details: [
-      'Curated a 2002–2025 dataset of experimentally validated de novo designed proteins and built an HPC pipeline (Foldseek, MMseqs2, qFit) to compare their multiconformer electron-density models against structurally matched natural proteins.',
-      'Found that designed proteins match natural ones in total rotamer flexibility, yet diverge sharply in the spatial distribution and allosteric network organization of flexible residues (modeled with RINFAIRE).',
-      'Developing a scalable ML framework to predict room-temperature conformational ensembles from cryo-cooled (~100 K) crystallographic structures, leveraging B-factor signals across paired cryo/RT datasets.',
+      'Curated an annotated 2002–2025 dataset of experimentally validated designed proteins and built an automated structural matching pipeline using Foldseek, MMseqs2, and qFit multiconformer modeling on HPC clusters.',
+      'Found that while de novo designs exhibit total rotamer flexibility comparable to natural proteins, they diverge significantly in spatial distribution and allosteric network organization—now being quantified with RINFAIRE.',
     ],
-    tags: ['Python', 'PyTorch', 'qFit', 'RINFAIRE', 'Foldseek', 'HPC / Slurm'],
-    featured: true,
+    tags: ['Foldseek', 'MMseqs2', 'qFit', 'RINFAIRE', 'Python', 'HPC / Slurm'],
+    figureId: 'natural-vs-designed',
   },
   {
     id: 'lab-automation',
@@ -67,27 +86,26 @@ export const RESEARCH_AND_PROJECTS: WorkItem[] = [
     institution: 'Massachusetts Institute of Technology (MSRP-Bio)',
     advisorOrAward: 'Advisors: Sergey Ovchinnikov, PhD & Marielle Russo',
     summary:
-      'Bridged the throughput gap between rapid generative protein design and manual wet-lab validation by building open-source robotic purification protocols.',
+      'Bridged the validation bottleneck between rapid generative protein design and manual wet-lab testing by developing open-source robotic purification protocols on a Hamilton Microlab STARlet.',
     details: [
-      'Developed an automated, high-throughput IMAC purification pipeline on a Hamilton Microlab STARlet using PyLabRobot, a hardware-agnostic open-source Python framework.',
-      'Designed an 8-channel parallel parameter sweep across 96-well plates to tune aspiration flow rates, tip positioning, and mixing speeds—eliminating bead shearing and matching manual yields and purity on SDS-PAGE and A280.',
-      'Contributed open-source bug fixes and pull requests upstream to PyLabRobot and practiced core wet-lab protein expression, lysis, IMAC, and SDS-PAGE characterization.',
+      'Built an 8-channel parallel parameter sweep across 96-well plates in PyLabRobot to optimize aspiration flow rates, tip positioning, and mixing speeds—eliminating resin bead shearing and incomplete aspiration.',
+      'Validated automated IMAC yields and purity against manual benchmarks via SDS-PAGE and A280 spectrophotometry, and contributed bug fixes and pull requests upstream to PyLabRobot.',
     ],
     tags: ['PyLabRobot', 'Hamilton STARlet', 'Python', 'IMAC', 'SDS-PAGE'],
-    featured: true,
-    poster: 'Presented at the MIT MSRP-Bio Symposium (Aug 2025)',
+    figureId: 'liquid-handler',
+    poster: 'Poster at the MIT MSRP-Bio Symposium (Aug 2025)',
   },
   {
     id: 'protein-designer',
     category: 'project',
-    eyebrow: 'CS Capstone · Web Tool',
+    eyebrow: 'CS Capstone · Web Application',
     title: 'ProteinDesigner',
     period: 'Sep 2025 – May 2026',
     institution: 'Hunter College Computer Science Capstone',
     summary:
-      'An end-to-end interactive web application built around RFdiffusion for target-directed protein motif scaffolding with live 3D structural visualization.',
+      'An end-to-end interactive full-stack web application built around RFdiffusion for target-directed protein motif scaffolding with real-time 3D structural visualization.',
     details: [
-      'Streamlines generative backbone design by pairing RFdiffusion scaffolding workflows with real-time browser-based structural inspection, making computational protein design workflows more intuitive and accessible.',
+      'Pairs deep learning backbone generation with interactive browser-based structural inspection to make computational protein design workflows more streamlined and accessible.',
     ],
     tags: ['RFdiffusion', 'Full-Stack Web', '3D Visualization', 'Python'],
   },
@@ -100,27 +118,12 @@ export const RESEARCH_AND_PROJECTS: WorkItem[] = [
     institution: 'Hunter College TIER Lab',
     advisorOrAward: 'Advisor: Raj Korpan, PhD · Researcher & Mentor',
     summary:
-      'Designed a cognitive ROS2 framework using deep learning so autonomous robots can reason about social and environmental context during real-time human-robot interaction.',
+      'Designed a cognitive ROS2 framework using deep learning so autonomous robots can reason about environmental and social context during real-time human-robot interaction.',
     details: [
-      'Led system architecture and deep learning integration for socially-aware path planning in ROS2, then transitioned into mentoring incoming undergraduates on onboarding, debugging, and research design.',
+      'Led framework architecture and deep learning integration for socially-aware path planning in ROS2, and later mentored incoming undergraduates on onboarding, debugging, and research design.',
     ],
     tags: ['ROS2', 'Deep Learning', 'C++', 'Python', 'HRI'],
-    poster: 'Presented at Hunter College Undergraduate Research Conference (Apr 2025)',
-  },
-  {
-    id: 'train-data',
-    category: 'project',
-    eyebrow: 'Civic Data · 1st Place',
-    title: 'TrainData: Mapping NYC Transit Equity',
-    period: 'Sep 2024 – Jan 2026',
-    institution: 'Macaulay Honors & MTA Datathon',
-    advisorOrAward: '1st Place Overall · Presented to Hunter President & MTA OpenData',
-    summary:
-      'Processed over 100 million rows of MTA Subway Origin-Destination records to map commuter patterns for 25,000+ CUNY students and champion Fair Fares transit access.',
-    details: [
-      'Transformed raw large-scale transit data into clear geospatial equity insights that sparked a campus-wide awareness campaign for the Fair Fares reduced-fare program.',
-    ],
-    tags: ['Python', 'Data Visualization', '100M+ Rows', 'Civic Equity'],
+    poster: 'Poster at Hunter College Undergraduate Research Conference (Apr 2025)',
   },
 ]
 
@@ -129,7 +132,7 @@ export const TIMELINE: TimelineEntry[] = [
     period: '2025 – Present',
     role: 'Research Assistant & NSF RaMP Fellow',
     org: 'CUNY ASRC · Keedy Lab',
-    note: 'Cryo-to-RT protein dynamics modeling & multiconformer structural pipelines',
+    note: 'Cryo-to-RT ensemble prediction & natural vs. de novo protein dynamics',
   },
   {
     period: 'Summer 2025',
@@ -176,8 +179,13 @@ export const HONORS: HonorItem[] = [
   },
   {
     year: '2026',
-    title: 'Phi Beta Kappa & Horace W. Goldsmith Scholar',
-    detail: 'Top 10% national honor society induction and $4,000 merit research grant.',
+    title: 'Phi Beta Kappa Society',
+    detail: 'Inducted into the nation’s oldest academic honor society (top 10% of arts & sciences graduates).',
+  },
+  {
+    year: '2026',
+    title: 'Horace W. Goldsmith Scholar',
+    detail: 'Awarded a $4,000 merit-based research and academic grant.',
   },
   {
     year: '2022–26',

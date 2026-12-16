@@ -70,8 +70,26 @@ input[type="range"].temp-slider::-moz-range-thumb {
   transition: transform 140ms ease, border-color 140ms ease;
 }
 
+@keyframes orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-orbit-slow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: orbit-spin 42s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .animate-orbit-slow {
+    animation: none;
   }
 }

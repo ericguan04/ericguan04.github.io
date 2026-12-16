@@ -173,10 +173,13 @@ export const LiquidHandlerCanvas: React.FC = () => {
   const hoveredColRef = useRef<number | null>(null)
   const columnsRef = useRef<ColumnState[]>(createInitialColumns())
 
-  // Store projected column hit boxes for interactive click-to-pipette
-  const colHitBoxesRef = useRef<
-    { col: number; minX: number; maxX: number; minY: number; maxY: number }[]
-  >([])
+  // Store live isometric projection parameters for exact inverse parallelogram hit-testing
+  const projParamsRef = useRef<{
+    unit: number
+    originX: number
+    originY: number
+    plateH: number
+  }>({ unit: 1, originX: 0, originY: 0, plateH: 0.28 })
 
   const robotRef = useRef<{
     phase: RobotPhase
@@ -438,6 +441,7 @@ export const LiquidHandlerCanvas: React.FC = () => {
       const unit = Math.min(width / 22.0, height / 9.7)
       const originX = width * 0.355
       const originY = height * 0.585
+      projParamsRef.current = { unit, originX, originY, plateH: 0.28 }
 
       // Refined shallow architectural axonometric basis
       const iso = (wx: number, wy: number, wz = 0): Pt2D => {
@@ -595,26 +599,8 @@ export const LiquidHandlerCanvas: React.FC = () => {
         1.15,
       )
 
-      // Compute hit boxes & draw active/hovered column highlight rails
-      const hitBoxes: {
-        col: number
-        minX: number
-        maxX: number
-        minY: number
-        maxY: number
-      }[] = []
-
+      // Draw active/hovered column highlight rails
       for (let c = 0; c < NUM_COLS; c++) {
-        const cTop = iso(c, -0.35, plateH)
-        const cBot = iso(c, 7.35, plateH)
-        hitBoxes.push({
-          col: c,
-          minX: Math.min(cTop.x, cBot.x) - unit * 0.44,
-          maxX: Math.max(cTop.x, cBot.x) + unit * 0.44,
-          minY: Math.min(cTop.y, cBot.y) - unit * 0.25,
-          maxY: Math.max(cTop.y, cBot.y) + unit * 0.45,
-        })
-
         const isTargetCol = c === r.targetCol
         const isHovered = c === hoveredColRef.current
 
@@ -636,7 +622,6 @@ export const LiquidHandlerCanvas: React.FC = () => {
           )
         }
       }
-      colHitBoxesRef.current = hitBoxes
 
       // Draw all 96 wells (back-to-front by row, left-to-right by column)
       const wellRx = unit * 0.34
@@ -905,17 +890,26 @@ export const LiquidHandlerCanvas: React.FC = () => {
     }
   }, [])
 
-  // Pointer hit-testing for clicking/hovering any column 1..12 on the 96-well plate
+  // Exact inverse-isometric hit-testing for clicking/hovering any column 1..12 on the slanted 96-well plate
   const getHoveredColumn = (e: React.PointerEvent<HTMLCanvasElement>): number | null => {
     const rect = e.currentTarget.getBoundingClientRect()
     const x = e.clientX - rect.left
     const y = e.clientY - rect.top
-    for (const box of colHitBoxesRef.current) {
-      if (x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY) {
-        return box.col
-      }
+    const { unit, originX, originY, plateH } = projParamsRef.current
+    if (unit <= 0) return null
+
+    // Invert: dx = 0.96*wx - 0.36*(wy - 3.5), dy = 0.14*wx + 0.44*(wy - 3.5)
+    const dx = (x - originX) / unit
+    const dy = (y - originY) / unit + plateH * 0.98
+    const det = 0.96 * 0.44 - -0.36 * 0.14 // 0.4728
+    const wx = (0.44 * dx + 0.36 * dy) / det
+    const wy = 3.5 + (-0.14 * dx + 0.96 * dy) / det
+
+    if (wy < -0.55 || wy > 7.75 || wx < -0.48 || wx > NUM_COLS - 0.52) {
+      return null
     }
-    return null
+    const col = Math.round(wx)
+    return col >= 0 && col < NUM_COLS ? col : null
   }
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -954,17 +948,17 @@ export const LiquidHandlerCanvas: React.FC = () => {
             className="inline-block h-2 w-2 rounded-full transition-colors duration-300"
             style={{ backgroundColor: regimeColor }}
           />
-          FIG. 02 · 8-CHANNEL LIQUID HANDLER · IMAC PURIFICATION
+          FIG. 03 · 8-CHANNEL LIQUID HANDLER
         </span>
         <span className="text-[#7D827A] select-none hidden sm:inline">
-          CLICK ANY COLUMN (1–12) TO PIPETTE
+          CLICK COLUMN 1–12
         </span>
       </div>
 
       {/* Isometric 2.5D Deck Canvas Viewport */}
       <div
         ref={containerRef}
-        className="relative h-[290px] sm:h-[340px] w-full paper-grid select-none"
+        className="relative h-[285px] sm:h-[310px] w-full paper-grid select-none"
       >
         <canvas
           ref={canvasRef}
@@ -997,99 +991,93 @@ export const LiquidHandlerCanvas: React.FC = () => {
       </div>
 
       {/* Controls & Telemetry Tray */}
-      <div className="border-t border-[#E5DFD3] bg-[#FAF8F4] px-4 py-3.5 space-y-3.5">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div className="border-t border-[#E5DFD3] bg-[#FAF8F4] px-4 py-3.5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Protocol Stage Pills */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex flex-wrap rounded-md border border-[#E5DFD3] bg-[#F3EFE7] p-0.5 text-[11px] font-mono">
-              {STAGES.map((st) => {
-                const active = stage === st.id
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => setStage(st.id)}
-                    className={`rounded px-2.5 py-1 transition-all cursor-pointer ${
-                      active
-                        ? 'text-[#FAF8F4] shadow-xs'
-                        : 'text-[#525750] hover:text-[#181A18]'
-                    }`}
-                    style={active ? { backgroundColor: st.hex } : undefined}
-                  >
-                    {st.label}
-                  </button>
-                )
-              })}
-            </div>
-
-            {/* Play / Pause & Reset */}
-            <div className="inline-flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setIsPlaying((p) => !p)}
-                aria-label={isPlaying ? 'Pause automated sweep' : 'Resume automated sweep'}
-                className="inline-flex items-center gap-1 rounded-md border border-[#E5DFD3] bg-[#F3EFE7] px-2.5 py-1.5 font-mono text-[11px] text-[#3F443E] hover:border-[#1B5E57] hover:text-[#1B5E57] transition-colors cursor-pointer"
-              >
-                {isPlaying ? (
-                  <>
-                    <Pause className="h-3 w-3" />
-                    <span className="hidden sm:inline">Pause</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="h-3 w-3" />
-                    <span className="hidden sm:inline">Sweep</span>
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={handleResetDeck}
-                aria-label="Clear 96-well plate"
-                title="Clear plate"
-                className="inline-flex items-center justify-center rounded-md border border-[#E5DFD3] bg-[#F3EFE7] p-1.5 text-[#525750] hover:border-[#181A18] hover:text-[#181A18] transition-colors cursor-pointer"
-              >
-                <RotateCcw className="h-3 w-3" />
-              </button>
-            </div>
+          <div className="inline-flex flex-wrap rounded-md border border-[#E5DFD3] bg-[#F3EFE7] p-0.5 text-[11px] font-mono">
+            {STAGES.map((st) => {
+              const active = stage === st.id
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setStage(st.id)}
+                  className={`rounded px-2 py-1 transition-all cursor-pointer ${
+                    active
+                      ? 'text-[#FAF8F4] shadow-xs'
+                      : 'text-[#525750] hover:text-[#181A18]'
+                  }`}
+                  style={active ? { backgroundColor: st.hex } : undefined}
+                >
+                  {st.shortLabel}
+                </button>
+              )
+            })}
           </div>
 
-          {/* Aspiration Flow Rate Sweep Slider */}
-          <div className="flex items-center gap-2.5 md:min-w-[260px]">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[#7D827A] shrink-0">
-              Flow Rate
-            </span>
-            <input
-              type="range"
-              min={20}
-              max={240}
-              step={5}
-              value={flowRate}
-              onChange={(e) => setFlowRate(Number(e.target.value))}
-              aria-label="Pipette aspiration flow rate in microliters per second"
-              className="temp-slider w-full"
-              style={{
-                background:
-                  'linear-gradient(90deg, #2B5B84 0%, #1B5E57 42%, #1B5E57 60%, #B85636 100%)',
-              }}
-            />
-            <span className="font-mono text-xs font-medium text-[#181A18] w-[62px] text-right tabular-nums shrink-0">
-              {flowRate} µL/s
-            </span>
+          {/* Play / Pause & Reset */}
+          <div className="inline-flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setIsPlaying((p) => !p)}
+              aria-label={isPlaying ? 'Pause automated sweep' : 'Resume automated sweep'}
+              className="inline-flex items-center gap-1 rounded-md border border-[#E5DFD3] bg-[#F3EFE7] px-2 py-1 font-mono text-[11px] text-[#3F443E] hover:border-[#1B5E57] hover:text-[#1B5E57] transition-colors cursor-pointer"
+            >
+              {isPlaying ? (
+                <>
+                  <Pause className="h-3 w-3" />
+                  <span>Pause</span>
+                </>
+              ) : (
+                <>
+                  <Play className="h-3 w-3" />
+                  <span>Sweep</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={handleResetDeck}
+              aria-label="Clear 96-well plate"
+              title="Clear plate"
+              className="inline-flex items-center justify-center rounded-md border border-[#E5DFD3] bg-[#F3EFE7] p-1.5 text-[#525750] hover:border-[#181A18] hover:text-[#181A18] transition-colors cursor-pointer"
+            >
+              <RotateCcw className="h-3 w-3" />
+            </button>
           </div>
         </div>
 
-        {/* Live Telemetry Strip (mirrors Fig. 01) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 border-t border-[#ECE7DC] pt-2.5 text-[10px] font-mono">
+        {/* Aspiration Flow Rate Sweep Slider */}
+        <div className="flex items-center gap-2.5">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-[#7D827A] shrink-0">
+            Flow Rate
+          </span>
+          <input
+            type="range"
+            min={20}
+            max={240}
+            step={5}
+            value={flowRate}
+            onChange={(e) => setFlowRate(Number(e.target.value))}
+            aria-label="Pipette aspiration flow rate in microliters per second"
+            className="temp-slider w-full"
+            style={{
+              background:
+                'linear-gradient(90deg, #2B5B84 0%, #1B5E57 42%, #1B5E57 60%, #B85636 100%)',
+            }}
+          />
+          <span className="font-mono text-xs font-medium text-[#181A18] w-[62px] text-right tabular-nums shrink-0">
+            {flowRate} µL/s
+          </span>
+        </div>
+
+        {/* Live Telemetry Strip (mirrors Fig. 01 & Fig. 02) */}
+        <div className="grid grid-cols-3 gap-2 border-t border-[#ECE7DC] pt-2.5 text-[10px] font-mono">
           <div>
-            <div className="text-[#7D827A]">ACTIVE COLUMN</div>
+            <div className="text-[#7D827A]">COLUMN</div>
             <div className="text-[#181A18] font-medium tabular-nums">
-              COL {String(colNum).padStart(2, '0')} / 12 (A–H)
+              COL {String(colNum).padStart(2, '0')} / 12
             </div>
-          </div>
-          <div>
-            <div className="text-[#7D827A]">THROUGHPUT</div>
-            <div className="text-[#181A18] font-medium">8-CH · 96-WELL</div>
           </div>
           <div>
             <div className="text-[#7D827A]">A280 YIELD</div>
@@ -1098,7 +1086,7 @@ export const LiquidHandlerCanvas: React.FC = () => {
             </div>
           </div>
           <div>
-            <div className="text-[#7D827A]">FLUIDIC REGIME</div>
+            <div className="text-[#7D827A]">REGIME</div>
             <div
               className="font-medium transition-colors duration-200"
               style={{ color: regimeColor }}

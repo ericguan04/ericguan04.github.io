@@ -570,12 +570,12 @@ export const ProteinEnsembleCanvas: React.FC = () => {
     const dy = e.clientY - draggingRef.current.lastY
     draggingRef.current.lastX = e.clientX
     draggingRef.current.lastY = e.clientY
-    rotationRef.current.y += dx * 0.0085
+    rotationRef.current.y -= dx * 0.0085
     rotationRef.current.x = Math.max(
       -0.82,
       Math.min(0.82, rotationRef.current.x + dy * 0.0085),
     )
-    rotationRef.current.vy = dx * 0.002
+    rotationRef.current.vy = -dx * 0.002
     rotationRef.current.vx = dy * 0.002
   }
 
@@ -623,7 +623,7 @@ export const ProteinEnsembleCanvas: React.FC = () => {
       {/* Interactive 3D Canvas Viewport */}
       <div
         ref={containerRef}
-        className="relative h-[300px] sm:h-[340px] w-full paper-grid select-none"
+        className="relative h-[285px] sm:h-[310px] w-full paper-grid select-none"
       >
         <canvas
           ref={canvasRef}
