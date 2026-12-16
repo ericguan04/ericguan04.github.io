@@ -15,12 +15,22 @@ import {
   RESEARCH_AND_PROJECTS,
   TIMELINE,
   TOOLKIT,
+  type PosterAsset,
 } from './data/profile'
 import { ClosedLoopDiagram } from './components/ClosedLoopDiagram'
 import { CompactWorkRow, WorkShowcaseRow } from './components/WorkCard'
 import { DraftingRule, Reveal } from './components/ScrollReveal'
 import { AmbientBackground } from './components/AmbientBackground'
+import { DocumentModal, type ViewableDocument } from './components/DocumentModal'
 import { useScrollState, type SectionId } from './hooks/useScrollState'
+
+const CV_DOCUMENT: ViewableDocument = {
+  title: 'Eric Guan — Curriculum Vitae',
+  subtitle: 'Academic CV · Updated 2026',
+  pages: ['./cv/cv-page-1.png', './cv/cv-page-2.png'],
+  pdfUrl: PROFILE.cvUrl,
+  maxWidthClass: 'max-w-4xl',
+}
 
 const NAV_LINKS: { id: SectionId; label: string; hideClass?: string }[] = [
   { id: 'about', label: 'About', hideClass: 'hidden md:inline-flex' },
@@ -31,7 +41,20 @@ const NAV_LINKS: { id: SectionId; label: string; hideClass?: string }[] = [
 
 export function App() {
   const [copied, setCopied] = useState(false)
+  const [activeDoc, setActiveDoc] = useState<ViewableDocument | null>(null)
   const { progress, activeSection, scrolledPastHero } = useScrollState()
+
+  const handleOpenPoster = (poster: PosterAsset) => {
+    setActiveDoc({
+      title: poster.title,
+      subtitle: poster.venue,
+      pages: [poster.imageUrl],
+      pdfUrl: poster.pdfUrl,
+      maxWidthClass: 'max-w-6xl',
+    })
+  }
+
+  const handleOpenCv = () => setActiveDoc(CV_DOCUMENT)
 
   const handleCopyEmail = async () => {
     try {
@@ -97,15 +120,14 @@ export function App() {
                 </a>
               )
             })}
-            <a
-              href={PROFILE.cvUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-full border border-[#D7D0C2] bg-[#F3EFE7] px-3 py-1 font-mono text-xs text-[#181A18] hover:border-[#1B5E57] hover:bg-[#1B5E57] hover:text-[#FAF8F4] transition-colors"
+            <button
+              type="button"
+              onClick={handleOpenCv}
+              className="inline-flex items-center gap-1 rounded-full border border-[#D7D0C2] bg-[#F3EFE7] px-3 py-1 font-mono text-xs text-[#181A18] hover:border-[#1B5E57] hover:bg-[#1B5E57] hover:text-[#FAF8F4] transition-colors cursor-pointer"
             >
               <span>CV</span>
               <ArrowUpRight className="h-3 w-3" />
-            </a>
+            </button>
           </nav>
         </div>
 
@@ -159,15 +181,14 @@ export function App() {
                   <Mail className="h-4 w-4" />
                   <span>Get in touch</span>
                 </a>
-                <a
-                  href={PROFILE.cvUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCD5C7] bg-[#FFFFFF]/70 px-3.5 py-2.5 text-sm text-[#181A18] hover:border-[#1B5E57] hover:text-[#1B5E57] transition-colors"
+                <button
+                  type="button"
+                  onClick={handleOpenCv}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCD5C7] bg-[#FFFFFF]/70 px-3.5 py-2.5 text-sm text-[#181A18] hover:border-[#1B5E57] hover:text-[#1B5E57] transition-colors cursor-pointer"
                 >
                   <FileText className="h-4 w-4" />
                   <span>CV (PDF)</span>
-                </a>
+                </button>
                 <a
                   href={PROFILE.github}
                   target="_blank"
@@ -296,7 +317,12 @@ export function App() {
             {/* 3 Major Science Projects: vertical stack, text & figure side-by-side */}
             <div className="divide-y divide-[#E5DFD3]">
               {featuredResearch.map((item, idx) => (
-                <WorkShowcaseRow key={item.id} item={item} index={idx} />
+                <WorkShowcaseRow
+                  key={item.id}
+                  item={item}
+                  index={idx}
+                  onOpenPoster={handleOpenPoster}
+                />
               ))}
             </div>
 
@@ -311,6 +337,7 @@ export function App() {
                     key={item.id}
                     item={item}
                     index={featuredResearch.length + idx}
+                    onOpenPoster={handleOpenPoster}
                   />
                 ))}
               </div>
@@ -329,15 +356,14 @@ export function App() {
                   Trajectory &amp; Recognition
                 </h2>
               </div>
-              <a
-                href={PROFILE.cvUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 font-mono text-xs text-[#1B5E57] hover:text-[#134742] transition-colors"
+              <button
+                type="button"
+                onClick={handleOpenCv}
+                className="inline-flex items-center gap-1 font-mono text-xs text-[#1B5E57] hover:text-[#134742] transition-colors cursor-pointer"
               >
-                <span>Download full CV (PDF)</span>
+                <span>View full CV (PDF)</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
-              </a>
+              </button>
             </Reveal>
 
             {/* Compact Editorial Timeline */}
@@ -505,15 +531,14 @@ export function App() {
                       <span>LinkedIn</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </a>
-                    <a
-                      href={PROFILE.cvUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 hover:text-[#1B5E57] transition-colors"
+                    <button
+                      type="button"
+                      onClick={handleOpenCv}
+                      className="inline-flex items-center gap-1 hover:text-[#1B5E57] transition-colors cursor-pointer"
                     >
                       <span>CV</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
-                    </a>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -529,6 +554,9 @@ export function App() {
           <span>Built with React, TypeScript &amp; Tailwind CSS</span>
         </div>
       </footer>
+
+      {/* In-site Zoomable Poster & CV Lightbox */}
+      <DocumentModal doc={activeDoc} onClose={() => setActiveDoc(null)} />
     </div>
   )
 }

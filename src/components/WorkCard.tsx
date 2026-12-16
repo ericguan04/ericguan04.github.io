@@ -1,6 +1,6 @@
 import React from 'react'
-import { Sparkles } from 'lucide-react'
-import type { FigureId, WorkItem } from '../data/profile'
+import { ArrowUpRight, Github, Maximize2, Presentation } from 'lucide-react'
+import type { FigureId, PosterAsset, WorkItem } from '../data/profile'
 import { ProteinEnsembleCanvas } from './ProteinEnsembleCanvas'
 import { NaturalVsDesignedCanvas } from './NaturalVsDesignedCanvas'
 import { LiquidHandlerCanvas } from './LiquidHandlerCanvas'
@@ -9,6 +9,7 @@ import { Reveal } from './ScrollReveal'
 interface WorkRowProps {
   item: WorkItem
   index: number
+  onOpenPoster?: (poster: PosterAsset) => void
 }
 
 function renderFigure(figureId: FigureId) {
@@ -22,7 +23,11 @@ function renderFigure(figureId: FigureId) {
   }
 }
 
-export const WorkShowcaseRow: React.FC<WorkRowProps> = ({ item, index }) => {
+export const WorkShowcaseRow: React.FC<WorkRowProps> = ({
+  item,
+  index,
+  onOpenPoster,
+}) => {
   return (
     <article className="py-10 sm:py-12 first:pt-2 last:pb-2">
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
@@ -67,11 +72,32 @@ export const WorkShowcaseRow: React.FC<WorkRowProps> = ({ item, index }) => {
               </ul>
             )}
 
-            {/* Poster citation if present */}
-            {item.poster && (
-              <div className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#F3EFE7] px-2.5 py-1 text-[11px] font-mono text-[#525750]">
-                <Sparkles className="h-3 w-3 text-[#B85636] shrink-0" />
-                <span>{item.poster}</span>
+            {/* Interactive Poster & GitHub Repo links */}
+            {(item.poster || item.githubUrl) && (
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                {item.poster && onOpenPoster && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenPoster(item.poster!)}
+                    className="group inline-flex items-center gap-2 rounded-lg border border-[#DCD5C7] bg-[#F3EFE7]/90 px-3 py-1.5 text-xs font-mono text-[#181A18] hover:border-[#1B5E57] hover:bg-[#1B5E57] hover:text-[#FAF8F4] transition-all cursor-pointer"
+                  >
+                    <Presentation className="h-3.5 w-3.5 text-[#B85636] group-hover:text-[#FAF8F4] transition-colors shrink-0" />
+                    <span>View Poster · {item.poster.label}</span>
+                    <Maximize2 className="h-3 w-3 opacity-65 group-hover:opacity-100 shrink-0" />
+                  </button>
+                )}
+                {item.githubUrl && (
+                  <a
+                    href={item.githubUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group inline-flex items-center gap-1.5 rounded-lg border border-[#DCD5C7] bg-[#FAF8F4] px-3 py-1.5 text-xs font-mono text-[#181A18] hover:border-[#181A18] hover:bg-[#181A18] hover:text-[#FAF8F4] transition-all"
+                  >
+                    <Github className="h-3.5 w-3.5 shrink-0" />
+                    <span>Repository</span>
+                    <ArrowUpRight className="h-3 w-3 opacity-65 group-hover:opacity-100 shrink-0" />
+                  </a>
+                )}
               </div>
             )}
           </div>
@@ -100,7 +126,11 @@ export const WorkShowcaseRow: React.FC<WorkRowProps> = ({ item, index }) => {
   )
 }
 
-export const CompactWorkRow: React.FC<WorkRowProps> = ({ item, index }) => {
+export const CompactWorkRow: React.FC<WorkRowProps> = ({
+  item,
+  index,
+  onOpenPoster,
+}) => {
   return (
     <Reveal className="py-7 first:pt-4 last:pb-0" delayMs={(index % 3) * 60}>
       <article className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-10">
@@ -128,10 +158,31 @@ export const CompactWorkRow: React.FC<WorkRowProps> = ({ item, index }) => {
             {item.summary}
           </p>
 
-          {item.poster && (
-            <div className="inline-flex items-center gap-1.5 rounded-md bg-[#F3EFE7] px-2.5 py-1 text-[11px] font-mono text-[#525750]">
-              <Sparkles className="h-3 w-3 text-[#B85636] shrink-0" />
-              <span>{item.poster}</span>
+          {(item.poster || item.githubUrl) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {item.poster && onOpenPoster && (
+                <button
+                  type="button"
+                  onClick={() => onOpenPoster(item.poster!)}
+                  className="group inline-flex items-center gap-2 rounded-lg border border-[#DCD5C7] bg-[#F3EFE7]/90 px-3 py-1.5 text-xs font-mono text-[#181A18] hover:border-[#1B5E57] hover:bg-[#1B5E57] hover:text-[#FAF8F4] transition-all cursor-pointer"
+                >
+                  <Presentation className="h-3.5 w-3.5 text-[#B85636] group-hover:text-[#FAF8F4] transition-colors shrink-0" />
+                  <span>View Poster · {item.poster.label}</span>
+                  <Maximize2 className="h-3 w-3 opacity-65 group-hover:opacity-100 shrink-0" />
+                </button>
+              )}
+              {item.githubUrl && (
+                <a
+                  href={item.githubUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group inline-flex items-center gap-1.5 rounded-lg border border-[#DCD5C7] bg-[#FAF8F4] px-3 py-1.5 text-xs font-mono text-[#181A18] hover:border-[#181A18] hover:bg-[#181A18] hover:text-[#FAF8F4] transition-all"
+                >
+                  <Github className="h-3.5 w-3.5 shrink-0" />
+                  <span>Repository</span>
+                  <ArrowUpRight className="h-3 w-3 opacity-65 group-hover:opacity-100 shrink-0" />
+                </a>
+              )}
             </div>
           )}
 

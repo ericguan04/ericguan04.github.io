@@ -1,5 +1,13 @@
 export type FigureId = 'cryo-rt' | 'natural-vs-designed' | 'liquid-handler'
 
+export interface PosterAsset {
+  label: string
+  title: string
+  venue: string
+  imageUrl: string
+  pdfUrl: string
+}
+
 export interface WorkItem {
   id: string
   category: 'research' | 'project'
@@ -12,7 +20,8 @@ export interface WorkItem {
   details: string[]
   tags: string[]
   figureId?: FigureId
-  poster?: string
+  githubUrl?: string
+  poster?: PosterAsset
 }
 
 export interface TimelineEntry {
@@ -86,14 +95,21 @@ export const RESEARCH_AND_PROJECTS: WorkItem[] = [
     institution: 'Massachusetts Institute of Technology (MSRP-Bio)',
     advisorOrAward: 'Advisors: Sergey Ovchinnikov, PhD & Marielle Russo',
     summary:
-      'Bridged the validation bottleneck between rapid generative protein design and manual wet-lab testing by developing open-source robotic purification protocols on a Hamilton Microlab STARlet.',
+      'Bridged the validation bottleneck between rapid generative protein design and manual wet-lab testing by automating magnetic-bead nickel affinity (Ni-MAG) purification on a Hamilton Microlab STARlet using open-source, hardware-agnostic PyLabRobot.',
     details: [
-      'Built an 8-channel parallel parameter sweep across 96-well plates in PyLabRobot to optimize aspiration flow rates, tip positioning, and mixing speeds—eliminating resin bead shearing and incomplete aspiration.',
-      'Validated automated IMAC yields and purity against manual benchmarks via SDS-PAGE and A280 spectrophotometry, and contributed bug fixes and pull requests upstream to PyLabRobot.',
+      'Built both 8-channel (for parallel parameter fine-tuning) and 96-well parallel (aspirate96/dispense96) protocols covering all four affinity purification stages—equilibration, binding, washing, and elution—with automated plate/lid transfers and magnetic-rack bead separation.',
+      'Tuned pipetting flow rates (down to 25 µL/s), mix speeds (50), and magnetic-rack aspiration offsets to prevent Ni-MAG bead pickup on fluorescent mKate targets (p104 & p236), outperforming manual novice purification on SDS-PAGE and hitting ~10⁵ a.u. plate-reader fluorescence.',
+      'Contributed open-source bug fixes and pull requests upstream to PyLabRobot.',
     ],
-    tags: ['PyLabRobot', 'Hamilton STARlet', 'Python', 'IMAC', 'SDS-PAGE'],
+    tags: ['PyLabRobot', 'Hamilton STARlet', 'Ni-MAG IMAC', '96-Well Parallel', 'SDS-PAGE'],
     figureId: 'liquid-handler',
-    poster: 'Poster at the MIT MSRP-Bio Symposium (Aug 2025)',
+    poster: {
+      label: 'MIT MSRP-Bio Symposium (Aug 2025)',
+      title: 'High-Throughput Protein Purification with a Liquid Handling Robot',
+      venue: 'MIT Summer Research Program in Biology (MSRP-Bio) · Aug 2025',
+      imageUrl: './posters/msrp-bio-poster.png',
+      pdfUrl: './posters/msrp-bio-poster.pdf',
+    },
   },
   {
     id: 'protein-designer',
@@ -108,6 +124,7 @@ export const RESEARCH_AND_PROJECTS: WorkItem[] = [
       'Pairs deep learning backbone generation with interactive browser-based structural inspection to make computational protein design workflows more streamlined and accessible.',
     ],
     tags: ['RFdiffusion', 'Full-Stack Web', '3D Visualization', 'Python'],
+    githubUrl: 'https://github.com/patging/ProteinDesigner',
   },
   {
     id: 'social-robotics',
@@ -118,12 +135,19 @@ export const RESEARCH_AND_PROJECTS: WorkItem[] = [
     institution: 'Hunter College TIER Lab',
     advisorOrAward: 'Advisor: Raj Korpan, PhD · Researcher & Mentor',
     summary:
-      'Designed a cognitive ROS2 framework using deep learning so autonomous robots can reason about environmental and social context during real-time human-robot interaction.',
+      'Extended the cognitively-based SemaFORR navigation system in ROS2 Humble with a deep-learning social context model—combining OpenPose, LiDAR, trajectory prediction, and F-formation detection—evaluated in 3D Gazebo and HuNavSim environments.',
     details: [
       'Led framework architecture and deep learning integration for socially-aware path planning in ROS2, and later mentored incoming undergraduates on onboarding, debugging, and research design.',
     ],
-    tags: ['ROS2', 'Deep Learning', 'C++', 'Python', 'HRI'],
-    poster: 'Poster at Hunter College Undergraduate Research Conference (Apr 2025)',
+    tags: ['ROS2 Humble', 'SemaFORR', 'OpenPose & LiDAR', 'Gazebo / HuNavSim', 'Python'],
+    githubUrl: 'https://github.com/ericguan04/semaforr_ros2',
+    poster: {
+      label: 'Hunter College URC (Apr 2025)',
+      title: 'Cognitively-Based Social Robot Navigation',
+      venue: 'Hunter College Undergraduate Research Conference · Apr 2025',
+      imageUrl: './posters/social-semaforr-poster.png',
+      pdfUrl: './posters/social-semaforr-poster.pdf',
+    },
   },
 ]
 
@@ -214,7 +238,7 @@ export const TOOLKIT = {
     'PyMOL',
     'Phenix & Coot',
     'PyLabRobot',
-    'IMAC & SDS-PAGE',
+    'Ni-MAG IMAC & SDS-PAGE',
   ],
   languages: ['English (Native)', 'Cantonese (Conversational)', 'Italian (Intermediate)'],
 }

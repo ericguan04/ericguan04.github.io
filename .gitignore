@@ -7,7 +7,11 @@ dist-ssr
 # macOS
 .DS_Store
 
-# Private source documents — never commit transcript or personal statements publicly
+# Private / reference source documents in workspace root — never commit publicly
 Eric Guan Official Transcript.pdf
 *Personal Statement*.pdf
 Eric Guan Academic CV.pdf
+MSRP-Bio 5 Page Summary.pdf
+MSRP-Bio Poster.pdf
+Social SemaFORR Poster.pdf
+protein_purification.py
