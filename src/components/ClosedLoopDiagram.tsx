@@ -1,27 +1,9 @@
 import React, { useEffect, useState } from 'react'
+import { CLOSED_LOOP_THESIS } from '../data/profile'
 
 type StageIndex = 0 | 1 | 2
 
-const LOOP_STAGES = [
-  {
-    id: 'models',
-    label: 'Generative Models',
-    color: '#2B5B84',
-    caption: 'Propose candidate folds & sequences to test',
-  },
-  {
-    id: 'automation',
-    label: 'Lab Automation',
-    color: '#1B5E57',
-    caption: 'Purify & validate candidates at 96-well scale',
-  },
-  {
-    id: 'dynamics',
-    label: 'Protein Dynamics',
-    color: '#B85636',
-    caption: 'Capture RT ensembles & calibrate next-gen models',
-  },
-] as const
+const LOOP_STAGES = CLOSED_LOOP_THESIS.stages
 
 export const ClosedLoopDiagram: React.FC = () => {
   const [autoStage, setAutoStage] = useState<StageIndex>(0)
@@ -51,16 +33,16 @@ export const ClosedLoopDiagram: React.FC = () => {
             className="inline-block h-1.5 w-1.5 rounded-full transition-colors duration-500"
             style={{ backgroundColor: activeMeta.color }}
           />
-          <span>Research Thesis</span>
+          <span>{CLOSED_LOOP_THESIS.eyebrowLeft}</span>
         </span>
-        <span>Closed-Loop Design</span>
+        <span>{CLOSED_LOOP_THESIS.eyebrowRight}</span>
       </div>
 
       <svg
         viewBox="0 0 340 208"
         className="w-full h-auto"
         role="img"
-        aria-label="Animated closed-loop biomolecular design diagram connecting Generative Models, Lab Automation, and Protein Dynamics"
+        aria-label="Animated closed-loop biomolecular design diagram connecting Generative Models, Lab Automation, and Experimental Data"
       >
         <defs>
           <marker
@@ -293,7 +275,7 @@ export const ClosedLoopDiagram: React.FC = () => {
             letterSpacing: '0.09em',
           }}
         >
-          ITERATIVE
+          {CLOSED_LOOP_THESIS.centerTop}
         </text>
         <text
           x="170"
@@ -306,7 +288,7 @@ export const ClosedLoopDiagram: React.FC = () => {
             letterSpacing: '0.09em',
           }}
         >
-          CALIBRATION
+          {CLOSED_LOOP_THESIS.centerBottom}
         </text>
 
         {/* Top Node: Generative Modeling */}
@@ -349,7 +331,7 @@ export const ClosedLoopDiagram: React.FC = () => {
               fontFamily: 'Inter, sans-serif',
             }}
           >
-            Generative Models
+            {LOOP_STAGES[0].label}
           </text>
           <text
             x="0"
@@ -358,7 +340,7 @@ export const ClosedLoopDiagram: React.FC = () => {
             className="fill-[#2B5B84]"
             style={{ fontSize: '8px', fontFamily: 'JetBrains Mono, monospace' }}
           >
-            Design &amp; Predict
+            {LOOP_STAGES[0].sublabel}
           </text>
         </g>
 
@@ -402,7 +384,7 @@ export const ClosedLoopDiagram: React.FC = () => {
               fontFamily: 'Inter, sans-serif',
             }}
           >
-            Lab Automation
+            {LOOP_STAGES[1].label}
           </text>
           <text
             x="0"
@@ -411,11 +393,11 @@ export const ClosedLoopDiagram: React.FC = () => {
             className="fill-[#1B5E57]"
             style={{ fontSize: '8px', fontFamily: 'JetBrains Mono, monospace' }}
           >
-            High-Throughput Test
+            {LOOP_STAGES[1].sublabel}
           </text>
         </g>
 
-        {/* Bottom-Left Node: Structural Dynamics */}
+        {/* Bottom-Left Node: Experimental Data & Insights */}
         <g
           transform="translate(78, 156)"
           className="cursor-pointer"
@@ -455,7 +437,7 @@ export const ClosedLoopDiagram: React.FC = () => {
               fontFamily: 'Inter, sans-serif',
             }}
           >
-            Protein Dynamics
+            {LOOP_STAGES[2].label}
           </text>
           <text
             x="0"
@@ -464,7 +446,7 @@ export const ClosedLoopDiagram: React.FC = () => {
             className="fill-[#B85636]"
             style={{ fontSize: '8px', fontFamily: 'JetBrains Mono, monospace' }}
           >
-            RT Ensembles &amp; Signal
+            {LOOP_STAGES[2].sublabel}
           </text>
         </g>
       </svg>

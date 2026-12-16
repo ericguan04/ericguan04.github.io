@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import {
   ArrowUpRight,
-  Check,
-  Copy,
   FileText,
   Github,
   Linkedin,
@@ -10,9 +8,11 @@ import {
   MapPin,
 } from 'lucide-react'
 import {
+  ABOUT,
   HONORS,
   PROFILE,
   RESEARCH_AND_PROJECTS,
+  SECTION_COPY,
   TIMELINE,
   TOOLKIT,
   type PosterAsset,
@@ -22,12 +22,14 @@ import { CompactWorkRow, WorkShowcaseRow } from './components/WorkCard'
 import { DraftingRule, Reveal } from './components/ScrollReveal'
 import { AmbientBackground } from './components/AmbientBackground'
 import { DocumentModal, type ViewableDocument } from './components/DocumentModal'
+import { ConnectCard } from './components/ConnectCard'
 import { useScrollState, type SectionId } from './hooks/useScrollState'
+import { renderInlineText } from './utils/richText'
 
 const CV_DOCUMENT: ViewableDocument = {
-  title: 'Eric Guan — Curriculum Vitae',
-  subtitle: 'Academic CV · Updated 2026',
-  pages: ['./cv/cv-page-1.png', './cv/cv-page-2.png'],
+  title: PROFILE.cvTitle,
+  subtitle: PROFILE.cvSubtitle,
+  pages: PROFILE.cvPages,
   pdfUrl: PROFILE.cvUrl,
   maxWidthClass: 'max-w-4xl',
 }
@@ -91,7 +93,7 @@ export function App() {
               {PROFILE.name}
             </span>
             <span className="hidden sm:inline font-mono text-[11px] text-[#7D827A]">
-              / structural bio · ai · automation
+              {PROFILE.navTagline}
             </span>
           </a>
 
@@ -163,9 +165,11 @@ export function App() {
               </div>
 
               <h1 className="font-serif text-[34px] sm:text-[48px] font-normal tracking-tight text-[#181A18] leading-[1.11]">
-                Closing the loop between{' '}
-                <em className="italic text-[#1B5E57]">generative protein modeling</em>{' '}
-                and robotic experimentation.
+                {PROFILE.heroHeadline.prefix}
+                <em className="italic text-[#1B5E57]">
+                  {PROFILE.heroHeadline.accent}
+                </em>
+                {PROFILE.heroHeadline.suffix}
               </h1>
 
               <p className="text-[15.5px] sm:text-[16.5px] leading-relaxed text-[#464B45] max-w-xl">
@@ -226,7 +230,7 @@ export function App() {
             <Reveal className="mb-8 flex items-baseline gap-3">
               <span className="font-mono text-xs text-[#1B5E57]">01</span>
               <h2 className="font-serif text-3xl font-normal tracking-tight text-[#181A18]">
-                About
+                {ABOUT.heading}
               </h2>
             </Reveal>
 
@@ -235,25 +239,22 @@ export function App() {
               <Reveal className="lg:col-span-4 space-y-5 text-sm">
                 <div className="space-y-1">
                   <div className="font-mono text-[10px] uppercase tracking-wider text-[#7D827A]">
-                    Currently
+                    {ABOUT.currentlyLabel}
                   </div>
                   <p className="text-[#3F443E] leading-relaxed">
-                    NSF RaMP Post-bacc Fellow in{' '}
-                    <span className="text-[#181A18] font-medium">
-                      Daniel Keedy&rsquo;s lab
-                    </span>{' '}
-                    at the CUNY ASRC.
+                    {renderInlineText(ABOUT.currently)}
                   </p>
                 </div>
 
                 <div className="space-y-1.5 font-mono text-xs">
                   <div className="text-[10px] uppercase tracking-wider text-[#7D827A]">
-                    Interests
+                    {ABOUT.interestsLabel}
                   </div>
-                  <div className="text-[#181A18]">Conformational Dynamics</div>
-                  <div className="text-[#181A18]">Generative Protein Design</div>
-                  <div className="text-[#181A18]">Robotic Lab Automation</div>
-                  <div className="text-[#181A18]">Open-Source Tools</div>
+                  {ABOUT.interests.map((interest) => (
+                    <div key={interest} className="text-[#181A18]">
+                      {interest}
+                    </div>
+                  ))}
                 </div>
               </Reveal>
 
@@ -262,37 +263,9 @@ export function App() {
                 className="lg:col-span-8 space-y-4 text-[15.5px] leading-[1.75] text-[#3F443E]"
                 delayMs={80}
               >
-                <p>
-                  I grew up in New York and studied computer science and math at{' '}
-                  <span className="text-[#181A18] font-medium">
-                    Macaulay Honors at Hunter College
-                  </span>
-                  , where I first got into research working on machine learning and
-                  autonomous robot navigation. During my junior year, attending
-                  MIT&rsquo;s{' '}
-                  <span className="text-[#181A18] font-medium">
-                    Quantitative Methods Workshop
-                  </span>{' '}
-                  introduced me to deep learning for protein structure prediction and
-                  liquid-handling lab robots—and completely hooked me on computational
-                  structural biology.
-                </p>
-
-                <p>
-                  Since then, I&rsquo;ve been fortunate to explore both sides of the
-                  field: building open-source robotic purification protocols in{' '}
-                  <span className="text-[#181A18] font-medium">
-                    Sergey Ovchinnikov&rsquo;s lab at MIT
-                  </span>
-                  , and now studying protein conformational flexibility and
-                  cryo-to-room-temperature dynamics in{' '}
-                  <span className="text-[#181A18] font-medium">
-                    Daniel Keedy&rsquo;s lab at the CUNY ASRC
-                  </span>
-                  . What excites me most is how computational models and automated
-                  wet-lab experiments can continuously inform each other, and I&rsquo;m
-                  eager to keep learning at that intersection in graduate school.
-                </p>
+                {ABOUT.paragraphs.map((paragraph, idx) => (
+                  <p key={idx}>{renderInlineText(paragraph)}</p>
+                ))}
               </Reveal>
             </div>
           </div>
@@ -306,11 +279,11 @@ export function App() {
               <div className="flex items-baseline gap-3">
                 <span className="font-mono text-xs text-[#1B5E57]">02</span>
                 <h2 className="font-serif text-3xl font-normal tracking-tight text-[#181A18]">
-                  Selected Work
+                  {SECTION_COPY.workHeading}
                 </h2>
               </div>
               <p className="font-mono text-xs text-[#7D827A]">
-                Research &amp; interactive figures
+                {SECTION_COPY.workSubtitle}
               </p>
             </Reveal>
 
@@ -329,7 +302,7 @@ export function App() {
             {/* Additional Engineering & Robotics Projects (clean vertical list, no figures) */}
             <div className="mt-14 pt-10 border-t border-[#E5DFD3]">
               <Reveal className="mb-2 font-mono text-[11px] uppercase tracking-wider text-[#7D827A]">
-                Additional Software &amp; Robotics Work
+                {SECTION_COPY.additionalWorkHeading}
               </Reveal>
               <div className="divide-y divide-[#E5DFD3]">
                 {additionalWork.map((item, idx) => (
@@ -353,7 +326,7 @@ export function App() {
               <div className="flex items-baseline gap-3">
                 <span className="font-mono text-xs text-[#1B5E57]">03</span>
                 <h2 className="font-serif text-3xl font-normal tracking-tight text-[#181A18]">
-                  Trajectory &amp; Recognition
+                  {SECTION_COPY.trajectoryHeading}
                 </h2>
               </div>
               <button
@@ -394,7 +367,7 @@ export function App() {
               {/* Honors & Fellowships */}
               <Reveal className="lg:col-span-7">
                 <h3 className="mb-4 font-mono text-xs uppercase tracking-wider text-[#7D827A]">
-                  Fellowships &amp; Honors
+                  {SECTION_COPY.honorsHeading}
                 </h3>
                 <div className="space-y-4">
                   {HONORS.map((honor) => (
@@ -423,7 +396,7 @@ export function App() {
               >
                 <div>
                   <h3 className="mb-2.5 font-mono text-[11px] uppercase tracking-wider text-[#7D827A]">
-                    Computation &amp; ML
+                    {TOOLKIT.computationalLabel}
                   </h3>
                   <div className="flex flex-wrap gap-1.5">
                     {TOOLKIT.computational.map((skill) => (
@@ -439,7 +412,7 @@ export function App() {
 
                 <div>
                   <h3 className="mb-2.5 font-mono text-[11px] uppercase tracking-wider text-[#7D827A]">
-                    Structural Biology &amp; Wet Lab
+                    {TOOLKIT.structuralAndLabLabel}
                   </h3>
                   <div className="flex flex-wrap gap-1.5">
                     {TOOLKIT.structuralAndLab.map((skill) => (
@@ -455,7 +428,7 @@ export function App() {
 
                 <div className="border-t border-[#E5DFD3] pt-3.5">
                   <h3 className="mb-1.5 font-mono text-[11px] uppercase tracking-wider text-[#7D827A]">
-                    Languages
+                    {TOOLKIT.languagesLabel}
                   </h3>
                   <p className="text-xs text-[#525750]">
                     {TOOLKIT.languages.join(' · ')}
@@ -470,78 +443,12 @@ export function App() {
         <section id="connect" className="scroll-mt-24">
           <DraftingRule />
           <div className="py-12 sm:py-16">
-            <Reveal className="rounded-2xl border border-[#E5DFD3] bg-[#F3EFE7]/75 px-7 py-8 sm:px-10 sm:py-9">
-              <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-                <div className="space-y-2">
-                  <div className="flex items-baseline gap-3">
-                    <span className="font-mono text-xs text-[#1B5E57]">04</span>
-                    <h2 className="font-serif text-3xl font-normal tracking-tight text-[#181A18]">
-                      Connect
-                    </h2>
-                  </div>
-                  <p className="text-sm text-[#525750]">
-                    Feel free to reach out if you&rsquo;d like to chat or say hello.
-                  </p>
-                </div>
-
-                <div className="flex flex-col items-start sm:items-end gap-3">
-                  <div className="inline-flex items-center gap-2 rounded-lg border border-[#DCD5C7] bg-[#FAF8F4] px-3 py-2">
-                    <a
-                      href={`mailto:${PROFILE.email}`}
-                      className="font-mono text-xs sm:text-sm text-[#181A18] hover:text-[#1B5E57] transition-colors"
-                    >
-                      {PROFILE.email}
-                    </a>
-                    <button
-                      type="button"
-                      onClick={handleCopyEmail}
-                      aria-label="Copy email address"
-                      className="ml-1 inline-flex items-center gap-1 rounded border border-[#E5DFD3] bg-[#F3EFE7] px-2 py-0.5 font-mono text-[11px] text-[#525750] hover:border-[#1B5E57] hover:text-[#1B5E57] transition-colors cursor-pointer"
-                    >
-                      {copied ? (
-                        <>
-                          <Check className="h-3 w-3 text-[#1B5E57]" />
-                          <span className="text-[#1B5E57]">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3 w-3" />
-                          <span>Copy</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-4 font-mono text-xs text-[#525750]">
-                    <a
-                      href={PROFILE.github}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 hover:text-[#1B5E57] transition-colors"
-                    >
-                      <span>GitHub</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </a>
-                    <a
-                      href={PROFILE.linkedin}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 hover:text-[#1B5E57] transition-colors"
-                    >
-                      <span>LinkedIn</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </a>
-                    <button
-                      type="button"
-                      onClick={handleOpenCv}
-                      className="inline-flex items-center gap-1 hover:text-[#1B5E57] transition-colors cursor-pointer"
-                    >
-                      <span>CV</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
+            <Reveal>
+              <ConnectCard
+                copied={copied}
+                onCopyEmail={handleCopyEmail}
+                onOpenCv={handleOpenCv}
+              />
             </Reveal>
           </div>
         </section>
@@ -550,8 +457,10 @@ export function App() {
       {/* Subtle Footer */}
       <footer className="relative z-10 border-t border-[#E5DFD3] py-8">
         <div className="mx-auto flex max-w-5xl flex-col sm:flex-row items-center justify-between gap-2 px-6 font-mono text-[11px] text-[#7D827A]">
-          <span>© {new Date().getFullYear()} Eric Guan · New York, NY</span>
-          <span>Built with React, TypeScript &amp; Tailwind CSS</span>
+          <span>
+            © {new Date().getFullYear()} {PROFILE.name} · {PROFILE.location}
+          </span>
+          <span>{SECTION_COPY.footerTechNote}</span>
         </div>
       </footer>
 

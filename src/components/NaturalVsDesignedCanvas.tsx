@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { FIGURE_CAPTIONS } from '../data/profile'
+import { renderInlineText } from '../utils/richText'
 
 type CompareMode = 'natural' | 'denovo' | 'overlay'
 
@@ -596,9 +598,7 @@ export const NaturalVsDesignedCanvas: React.FC = () => {
 
       {/* Caption */}
       <figcaption className="border-t border-[#E5DFD3] bg-[#F3EFE7]/60 px-4 py-2 text-[11px] leading-relaxed text-[#525750]">
-        Across structurally matched pairs, de novo designs show total rotamer flexibility
-        comparable to natural proteins—but their flexible residues scatter rather than
-        forming coherent allosteric pathways.
+        {renderInlineText(FIGURE_CAPTIONS.naturalVsDesigned)}
       </figcaption>
     </figure>
   )

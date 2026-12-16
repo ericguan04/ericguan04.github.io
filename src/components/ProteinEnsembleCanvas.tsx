@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { FIGURE_CAPTIONS } from '../data/profile'
+import { renderInlineText } from '../utils/richText'
 
 interface Vec3 {
   x: number
@@ -739,9 +741,7 @@ export const ProteinEnsembleCanvas: React.FC = () => {
 
       {/* Caption */}
       <figcaption className="border-t border-[#E5DFD3] bg-[#F3EFE7]/60 px-4 py-2 text-[11px] leading-relaxed text-[#525750]">
-        Over 90% of PDB structures are solved at ~100 K, freezing out
-        room-temperature conformational dynamics. Toggle temperature to compare
-        static cryo ground states with dynamic RT ensembles.
+        {renderInlineText(FIGURE_CAPTIONS.cryoRt)}
       </figcaption>
     </figure>
   )

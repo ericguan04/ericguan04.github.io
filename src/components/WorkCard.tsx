@@ -1,9 +1,11 @@
 import React from 'react'
 import { ArrowUpRight, Github, Maximize2, Presentation } from 'lucide-react'
-import type { FigureId, PosterAsset, WorkItem } from '../data/profile'
+import type { FigureId, MiniFigureId, PosterAsset, WorkItem } from '../data/profile'
 import { ProteinEnsembleCanvas } from './ProteinEnsembleCanvas'
 import { NaturalVsDesignedCanvas } from './NaturalVsDesignedCanvas'
 import { LiquidHandlerCanvas } from './LiquidHandlerCanvas'
+import { ProteinDiffusionMini } from './ProteinDiffusionMini'
+import { SocialNavMini } from './SocialNavMini'
 import { Reveal } from './ScrollReveal'
 
 interface WorkRowProps {
@@ -20,6 +22,15 @@ function renderFigure(figureId: FigureId) {
       return <NaturalVsDesignedCanvas />
     case 'liquid-handler':
       return <LiquidHandlerCanvas />
+  }
+}
+
+function renderMiniFigure(miniId: MiniFigureId) {
+  switch (miniId) {
+    case 'rfdiffusion':
+      return <ProteinDiffusionMini />
+    case 'social-nav':
+      return <SocialNavMini />
   }
 }
 
@@ -132,34 +143,39 @@ export const CompactWorkRow: React.FC<WorkRowProps> = ({
   onOpenPoster,
 }) => {
   return (
-    <Reveal className="py-7 first:pt-4 last:pb-0" delayMs={(index % 3) * 60}>
-      <article className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-10">
-        {/* Left header column */}
-        <div className="lg:col-span-5">
-          <div className="mb-1.5 flex items-center gap-2 text-[11px] font-mono text-[#7D827A]">
-            <span className="text-[#A8A194]">
-              {String(index + 1).padStart(2, '0')}
-            </span>
-            <span>·</span>
-            <span className="text-[#1B5E57]">{item.eyebrow}</span>
-          </div>
-          <h3 className="font-serif text-xl sm:text-[22px] font-normal tracking-tight text-[#181A18] leading-snug">
-            {item.title}
-          </h3>
-          <div className="mt-1.5 text-xs font-mono text-[#7D827A]">
-            {item.period}
-            {item.advisorOrAward ? ` · ${item.advisorOrAward}` : ''}
-          </div>
-        </div>
+    <Reveal className="py-8 first:pt-5 last:pb-0" delayMs={(index % 3) * 60}>
+      <article className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-10">
+        {/* Left text, links & tags */}
+        <div className={item.miniFigureId ? 'lg:col-span-7 space-y-3' : 'lg:col-span-12 space-y-3'}>
+          <div>
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#7D827A]">
+              <span className="inline-flex items-center gap-1.5 text-[#1B5E57]">
+                <span className="text-[#A8A194]">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <span>·</span>
+                <span>{item.eyebrow}</span>
+              </span>
+              <span>{item.period}</span>
+            </div>
 
-        {/* Right details column */}
-        <div className="lg:col-span-7 space-y-3">
+            <h3 className="font-serif text-xl sm:text-[23px] font-normal tracking-tight text-[#181A18] leading-snug">
+              {item.title}
+            </h3>
+
+            {item.advisorOrAward && (
+              <div className="mt-1 text-xs font-mono text-[#7D827A]">
+                {item.advisorOrAward}
+              </div>
+            )}
+          </div>
+
           <p className="text-[15px] leading-relaxed text-[#3F443E]">
             {item.summary}
           </p>
 
           {(item.poster || item.githubUrl) && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
               {item.poster && onOpenPoster && (
                 <button
                   type="button"
@@ -197,6 +213,13 @@ export const CompactWorkRow: React.FC<WorkRowProps> = ({
             ))}
           </div>
         </div>
+
+        {/* Right delicate mini interactive vignette */}
+        {item.miniFigureId && (
+          <div className="lg:col-span-5">
+            {renderMiniFigure(item.miniFigureId)}
+          </div>
+        )}
       </article>
     </Reveal>
   )

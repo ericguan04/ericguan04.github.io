@@ -1,8 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Pause, Play, RotateCcw } from 'lucide-react'
+import { FIGURE_CAPTIONS } from '../data/profile'
+import { renderInlineText } from '../utils/richText'
 
 type ProtocolStage = 'equilibrate' | 'bind' | 'wash' | 'elute'
 type HeadMode = '8ch' | '96ch'
+type LeftPlateKind = ProtocolStage | 'output_sample' | 'output_elute'
 
 interface StageMeta {
   id: ProtocolStage
@@ -13,6 +16,7 @@ interface StageMeta {
   colorRgb: [number, number, number]
   hex: string
   resourceName: string
+  outputResourceName: string
 }
 
 // Exact 4-step magnetic-bead Ni-NTA purification workflow from protein_purification.py & MSRP-Bio poster
@@ -26,6 +30,7 @@ const STAGES: StageMeta[] = [
     colorRgb: [94, 134, 126],
     hex: '#4E7D74',
     resourceName: 'equilibration_buffer',
+    outputResourceName: 'equilibration_sample_plate',
   },
   {
     id: 'bind',
@@ -36,6 +41,7 @@ const STAGES: StageMeta[] = [
     colorRgb: [196, 138, 66],
     hex: '#B87E38',
     resourceName: 'initial_lysate',
+    outputResourceName: 'lysate_sample_plate',
   },
   {
     id: 'wash',
@@ -46,6 +52,7 @@ const STAGES: StageMeta[] = [
     colorRgb: [43, 91, 132],
     hex: '#2B5B84',
     resourceName: 'wash_buffer',
+    outputResourceName: 'wash_sample_plate',
   },
   {
     id: 'elute',
@@ -56,6 +63,7 @@ const STAGES: StageMeta[] = [
     colorRgb: [164, 58, 94],
     hex: '#A43A5E',
     resourceName: 'elution_buffer',
+    outputResourceName: 'final_deep_well',
   },
 ]
 
@@ -76,6 +84,10 @@ type RobotPhase =
   | 'DISPENSE'
   | 'SUPERNATANT_PULL'
   | 'ASCEND_COL'
+  | 'MOVE_OUT'
+  | 'DESCEND_OUT'
+  | 'DISPENSE_OUT'
+  | 'ASCEND_OUT'
 
 interface ColumnState {
   stage: ProtocolStage | null
@@ -93,8 +105,12 @@ const NUM_COLS = 12
 const NUM_ROWS = 8
 const ROW_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
 
+// 8-ch reagent bays + dedicated OUT (waste/elute collection) trough on left carrier
+const OUT_TROUGH_X = -5.22
+const getTroughX = (bayIndex: number) => -4.1 + bayIndex * 0.86
+
 // 96-well dual-plate coordinates:
-// Left deep-well buffer plate: cols at [-14.0 .. -3.0] -> center = -8.5
+// Left plate slot: cols at [-14.0 .. -3.0] -> center = -8.5
 // Right magnetic-rack PCR plate: cols at [0 .. 11] -> center = 5.5
 const PLATE96_LEFT_START_X = -14.0
 const PLATE96_SOURCE_CENTER_X = -8.5
@@ -153,11 +169,10 @@ function evaluateFlowRegime(flowRate: number): {
 }
 
 function createInitialColumns(): ColumnState[] {
-  // Ni-MAG magnetic beads are pre-loaded across all 96 wells (beadAmount = 1.0)
   return Array.from({ length: NUM_COLS }, (_, idx) => {
-    if (idx < 3) return { stage: 'elute', fill: 0.46, ripple: 0, beadAmount: 1.0 }
-    if (idx < 6) return { stage: 'wash', fill: 0.42, ripple: 0, beadAmount: 1.0 }
-    if (idx < 9) return { stage: 'bind', fill: 0.4, ripple: 0, beadAmount: 1.0 }
+    if (idx < 3) return { stage: 'elute', fill: 0.44, ripple: 0, beadAmount: 1.0 }
+    if (idx < 6) return { stage: 'wash', fill: 0.4, ripple: 0, beadAmount: 1.0 }
+    if (idx < 9) return { stage: 'bind', fill: 0.38, ripple: 0, beadAmount: 1.0 }
     return { stage: 'equilibrate', fill: 0.34, ripple: 0, beadAmount: 1.0 }
   })
 }
@@ -172,7 +187,7 @@ export const LiquidHandlerCanvas: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState<boolean>(true)
   const [activeColDisplay, setActiveColDisplay] = useState<number>(3)
   const [phaseDisplay, setPhaseDisplay] = useState<
-    'aspirate_buf' | 'dispense_beads' | 'aspirate_beads' | 'move'
+    'aspirate_buf' | 'dispense_beads' | 'aspirate_beads' | 'dispense_out' | 'move'
   >('move')
   const [hoveredCol, setHoveredCol] = useState<number | null>(null)
 
@@ -183,49 +198,68 @@ export const LiquidHandlerCanvas: React.FC = () => {
   const hoveredColRef = useRef<number | null>(null)
   const columnsRef = useRef<ColumnState[]>(createInitialColumns())
 
+  // Continuous fluid levels in source labware & collection labware
   const troughLevelsRef = useRef<number[]>([0.88, 0.88, 0.88, 0.88])
-  const sourcePlateFillRef = useRef<number>(0.9)
+  const outTroughRef = useRef<{ fill: number; stage: ProtocolStage }>({
+    fill: 0.2,
+    stage: 'elute',
+  })
 
-  // Smooth carrier-rail sliding transition when switching 96-well buffer plates
+  // Left 96-well carrier plate state (switches smoothly between buffer plate & output collection plate!)
+  const leftPlateRef = useRef<{
+    kind: LeftPlateKind
+    liquidStage: ProtocolStage
+    fill: number
+  }>({
+    kind: 'elute',
+    liquidStage: 'elute',
+    fill: 0.9,
+  })
+
+  // Smooth carrier-rail sliding transition when swapping plates on the left 96-well slot
   const plateSwapRef = useRef<{
     active: boolean
     t: number
-    fromStage: ProtocolStage
-    toStage: ProtocolStage
+    fromKind: LeftPlateKind
+    fromLiquidStage: ProtocolStage
     fromFill: number
-    dir: number // +1 forward along carrier, -1 reverse
+    toKind: LeftPlateKind
+    toLiquidStage: ProtocolStage
+    dir: number
   }>({
     active: false,
     t: 1,
-    fromStage: 'elute',
-    toStage: 'elute',
+    fromKind: 'elute',
+    fromLiquidStage: 'elute',
     fromFill: 0.9,
+    toKind: 'elute',
+    toLiquidStage: 'elute',
     dir: 1,
   })
 
-  const triggerPlateSlide = (nextStage: ProtocolStage) => {
-    const prevStage = stageRef.current
-    if (prevStage === nextStage) return
-    const prevIdx = STAGE_MAP[prevStage].bayIndex
-    const nextIdx = STAGE_MAP[nextStage].bayIndex
-    // Wrap-around Elute (3) -> Equilibrate (0) slides forward naturally (+1)
-    const dir =
-      prevIdx === 3 && nextIdx === 0
-        ? 1
-        : prevIdx === 0 && nextIdx === 3
-          ? -1
-          : nextIdx > prevIdx
-            ? 1
-            : -1
+  const triggerLeftPlateSlide = (
+    toKind: LeftPlateKind,
+    toLiquidStage: ProtocolStage,
+    initialFill: number,
+    dir = 1,
+  ) => {
+    const cur = leftPlateRef.current
+    if (cur.kind === toKind && cur.liquidStage === toLiquidStage) return
     plateSwapRef.current = {
       active: true,
       t: 0,
-      fromStage: prevStage,
-      toStage: nextStage,
-      fromFill: sourcePlateFillRef.current,
+      fromKind: cur.kind,
+      fromLiquidStage: cur.liquidStage,
+      fromFill: cur.fill,
+      toKind,
+      toLiquidStage,
       dir,
     }
-    sourcePlateFillRef.current = 0.92
+    leftPlateRef.current = {
+      kind: toKind,
+      liquidStage: toLiquidStage,
+      fill: initialFill,
+    }
   }
 
   const projParamsRef = useRef<{
@@ -247,8 +281,9 @@ export const LiquidHandlerCanvas: React.FC = () => {
     tipStage: ProtocolStage
     sourceStartFill: number
     destStartFill: number
+    outStartFill: number
     beadStartAmounts: number[]
-    pullingSupernatant: boolean
+    beadsInTips: number // 0..1 intensity of beads currently carried inside tips (stays carried until dispensed into OUT!)
   }>({
     phase: 'MOVE_SOURCE',
     t: 0,
@@ -261,15 +296,29 @@ export const LiquidHandlerCanvas: React.FC = () => {
     tipStage: 'elute',
     sourceStartFill: 0.88,
     destStartFill: 0.34,
+    outStartFill: 0.2,
     beadStartAmounts: Array(NUM_COLS).fill(1.0),
-    pullingSupernatant: false,
+    beadsInTips: 0,
   })
 
   useEffect(() => {
-    if (headModeRef.current === '96ch' && stageRef.current !== stage) {
-      triggerPlateSlide(stage)
-    } else {
-      sourcePlateFillRef.current = 0.9
+    const prevStage = stageRef.current
+    if (headModeRef.current === '96ch' && prevStage !== stage) {
+      const prevIdx = STAGE_MAP[prevStage].bayIndex
+      const nextIdx = STAGE_MAP[stage].bayIndex
+      const dir =
+        prevIdx === 3 && nextIdx === 0
+          ? 1
+          : prevIdx === 0 && nextIdx === 3
+            ? -1
+            : nextIdx > prevIdx
+              ? 1
+              : -1
+      // Only slide immediately if we aren't actively mid-output dispense
+      const p = robotRef.current.phase
+      if (p !== 'MOVE_OUT' && p !== 'DESCEND_OUT' && p !== 'DISPENSE_OUT') {
+        triggerLeftPlateSlide(stage, stage, 0.9, dir)
+      }
     }
     stageRef.current = stage
   }, [stage])
@@ -277,10 +326,15 @@ export const LiquidHandlerCanvas: React.FC = () => {
   useEffect(() => {
     headModeRef.current = headMode
     const r = robotRef.current
+    plateSwapRef.current.active = false
     if (headMode === '96ch') {
-      sourcePlateFillRef.current = 0.9
+      leftPlateRef.current = {
+        kind: stageRef.current,
+        liquidStage: stageRef.current,
+        fill: 0.9,
+      }
       columnsRef.current.forEach((c) => {
-        c.fill = 0.24
+        c.fill = 0.26
         c.ripple = 0
         c.beadAmount = 1.0
       })
@@ -290,18 +344,19 @@ export const LiquidHandlerCanvas: React.FC = () => {
       r.t = 0
       r.z = 1.0
       r.tipFill = 0
-      r.pullingSupernatant = false
+      r.beadsInTips = 0
       r.tipStage = stageRef.current
       setHoveredCol(null)
     } else {
       troughLevelsRef.current = [0.88, 0.88, 0.88, 0.88]
+      outTroughRef.current = { fill: 0.2, stage: stageRef.current }
       r.x = 2.5
       r.startX = 2.5
       r.phase = 'MOVE_SOURCE'
       r.t = 0
       r.z = 1.0
       r.tipFill = 0
-      r.pullingSupernatant = false
+      r.beadsInTips = 0
       r.tipStage = stageRef.current
     }
   }, [headMode])
@@ -319,7 +374,6 @@ export const LiquidHandlerCanvas: React.FC = () => {
   }, [hoveredCol])
 
   const handleResetDeck = () => {
-    // Fresh plate with full Ni-MAG bead pellets pre-loaded in every well
     columnsRef.current = Array.from({ length: NUM_COLS }, () => ({
       stage: null,
       fill: 0,
@@ -327,7 +381,13 @@ export const LiquidHandlerCanvas: React.FC = () => {
       beadAmount: 1.0,
     }))
     troughLevelsRef.current = [0.9, 0.9, 0.9, 0.9]
-    sourcePlateFillRef.current = 0.9
+    outTroughRef.current = { fill: 0.14, stage: stageRef.current }
+    leftPlateRef.current = {
+      kind: stageRef.current,
+      liquidStage: stageRef.current,
+      fill: 0.9,
+    }
+    plateSwapRef.current.active = false
     const startX = headModeRef.current === '96ch' ? PLATE96_SOURCE_CENTER_X : -2.0
     robotRef.current = {
       phase: 'MOVE_SOURCE',
@@ -341,8 +401,9 @@ export const LiquidHandlerCanvas: React.FC = () => {
       tipStage: stageRef.current,
       sourceStartFill: 0.9,
       destStartFill: 0,
+      outStartFill: 0.14,
       beadStartAmounts: Array(NUM_COLS).fill(1.0),
-      pullingSupernatant: false,
+      beadsInTips: 0,
     }
     setActiveColDisplay(0)
     setIsPlaying(true)
@@ -361,7 +422,11 @@ export const LiquidHandlerCanvas: React.FC = () => {
       r.targetCol = colIdx
       r.queuedCol = null
       r.t = 0
-    } else if (r.phase === 'MOVE_SOURCE' || r.phase === 'ASCEND_COL') {
+    } else if (
+      r.phase === 'MOVE_SOURCE' ||
+      r.phase === 'ASCEND_OUT' ||
+      r.phase === 'MOVE_OUT'
+    ) {
       r.targetCol = colIdx
       r.queuedCol = null
     }
@@ -402,9 +467,8 @@ export const LiquidHandlerCanvas: React.FC = () => {
       | 'aspirate_buf'
       | 'dispense_beads'
       | 'aspirate_beads'
+      | 'dispense_out'
       | 'move' = 'move'
-
-    const getTroughX = (bayIndex: number) => -4.15 + bayIndex * 0.88
 
     const render = (now: number) => {
       const dt = Math.min(0.05, (now - lastNow) * 0.001)
@@ -417,33 +481,32 @@ export const LiquidHandlerCanvas: React.FC = () => {
       const { beadPickupIntensity } = evaluateFlowRegime(curFlow)
       const r = robotRef.current
 
-      // 1) Advance robot state machine:
-      //    Clean buffer aspirate (NO beads) -> Dispense onto beads (NO beads in tips) ->
-      //    Magnetic pull-down & supernatant aspiration OUT of wells (beads stay pinned OR get pulled up!)
+      // 1) Continuous conservation-of-liquid state machine:
+      //    Aspirate clean buffer -> Dispense onto beads -> Pull supernatant off beads ->
+      //    Glide to OUT/Collection station -> Smoothly dispense supernatant into OUT/Collection!
+      //    Liquid NEVER vanishes in mid-air.
       if (isPlayingRef.current && !reducedMotion) {
-        const pipettingDuration = Math.max(0.36, 1.38 - ((curFlow - 15) / 65) * 0.9)
-        const moveDuration = curMode === '96ch' ? 0.68 : 0.48
-        const zDuration = 0.23
+        const pipettingDuration = Math.max(0.36, 1.32 - ((curFlow - 15) / 65) * 0.86)
+        const moveDuration = curMode === '96ch' ? 0.64 : 0.44
+        const zDuration = 0.21
 
         const bayIdx = STAGE_MAP[curStage].bayIndex
         const sourceX =
           curMode === '96ch' ? PLATE96_SOURCE_CENTER_X : getTroughX(bayIdx)
         const destX = curMode === '96ch' ? PLATE96_DEST_CENTER_X : r.targetCol
+        const outX = curMode === '96ch' ? PLATE96_SOURCE_CENTER_X : OUT_TROUGH_X
 
         if (r.phase === 'MOVE_SOURCE') {
-          r.pullingSupernatant = false
           r.t += dt / moveDuration
           const p = Math.min(1, r.t)
           r.x = lerp(r.startX, sourceX, easeInOutCubic(p))
           r.z = 1.0
-          r.tipFill = 0
           if (p >= 1) {
             r.phase = 'DESCEND_SOURCE'
             r.t = 0
             r.tipStage = curStage
           }
         } else if (r.phase === 'DESCEND_SOURCE') {
-          r.pullingSupernatant = false
           r.t += dt / zDuration
           const p = Math.min(1, r.t)
           r.x = sourceX
@@ -452,11 +515,12 @@ export const LiquidHandlerCanvas: React.FC = () => {
             r.phase = 'ASPIRATE'
             r.t = 0
             r.tipStage = curStage
+            r.beadsInTips = 0
             if (curMode === '96ch') {
-              if (sourcePlateFillRef.current < 0.35) {
-                sourcePlateFillRef.current = 0.92
+              if (leftPlateRef.current.fill < 0.35) {
+                leftPlateRef.current.fill = 0.92
               }
-              r.sourceStartFill = sourcePlateFillRef.current
+              r.sourceStartFill = leftPlateRef.current.fill
             } else {
               if (troughLevelsRef.current[bayIdx] < 0.32) {
                 troughLevelsRef.current[bayIdx] = 0.92
@@ -465,14 +529,13 @@ export const LiquidHandlerCanvas: React.FC = () => {
             }
           }
         } else if (r.phase === 'ASPIRATE') {
-          // Aspirating CLEAN buffer from source (never contains magnetic beads!)
-          r.pullingSupernatant = false
+          // Clean buffer aspiration (zero beads)
           r.t += dt / pipettingDuration
           const p = Math.min(1, r.t)
           const eased = easeInOutCubic(p)
           r.tipFill = eased * 0.9
           if (curMode === '96ch') {
-            sourcePlateFillRef.current = Math.max(0.24, r.sourceStartFill - eased * 0.56)
+            leftPlateRef.current.fill = Math.max(0.24, r.sourceStartFill - eased * 0.56)
           } else {
             const bIdx = STAGE_MAP[r.tipStage].bayIndex
             troughLevelsRef.current[bIdx] = Math.max(0.26, r.sourceStartFill - eased * 0.14)
@@ -482,7 +545,6 @@ export const LiquidHandlerCanvas: React.FC = () => {
             r.t = 0
           }
         } else if (r.phase === 'ASCEND_SOURCE') {
-          r.pullingSupernatant = false
           r.t += dt / zDuration
           const p = Math.min(1, r.t)
           r.z = lerp(0.0, 1.0, easeInOutCubic(p))
@@ -496,7 +558,6 @@ export const LiquidHandlerCanvas: React.FC = () => {
             r.t = 0
           }
         } else if (r.phase === 'MOVE_COL') {
-          r.pullingSupernatant = false
           r.t += dt / moveDuration
           const p = Math.min(1, r.t)
           r.x = lerp(r.startX, destX, easeInOutCubic(p))
@@ -506,7 +567,6 @@ export const LiquidHandlerCanvas: React.FC = () => {
             r.t = 0
           }
         } else if (r.phase === 'DESCEND_COL') {
-          r.pullingSupernatant = false
           r.t += dt / zDuration
           const p = Math.min(1, r.t)
           r.x = destX
@@ -518,7 +578,6 @@ export const LiquidHandlerCanvas: React.FC = () => {
               curMode === '96ch'
                 ? columnsRef.current[0].fill
                 : columnsRef.current[r.targetCol].fill
-            // Fresh beads restored when re-equilibrating a column/plate
             if (r.tipStage === 'equilibrate') {
               if (curMode === '96ch') {
                 columnsRef.current.forEach((c) => {
@@ -530,8 +589,7 @@ export const LiquidHandlerCanvas: React.FC = () => {
             }
           }
         } else if (r.phase === 'DISPENSE') {
-          // Dispensing CLEAN buffer into magnetic-rack wells (no beads in tips!)
-          r.pullingSupernatant = false
+          // Dispense clean buffer onto beads
           r.t += dt / pipettingDuration
           const p = Math.min(1, r.t)
           const eased = easeInOutCubic(p)
@@ -558,21 +616,17 @@ export const LiquidHandlerCanvas: React.FC = () => {
             r.beadStartAmounts = columnsRef.current.map((c) => c.beadAmount)
           }
         } else if (r.phase === 'SUPERNATANT_PULL') {
-          // Brief magnetic separation pause (0..0.28), then pull supernatant UP out of wells (0.28..1.0).
-          // ONLY during this pull from init_beads can excessive flow rate yank Ni-MAG beads into tips
-          // and visibly shrink the remaining magnetic bead pellets inside the wells!
+          // Magnetic pull-down pause (0..0.28), then pull supernatant UP out of wells (0.28..1.0)
           const pullDuration =
-            (curMode === '96ch' ? 0.42 : 0.28) + pipettingDuration * 1.05
+            (curMode === '96ch' ? 0.38 : 0.25) + pipettingDuration * 1.0
           r.t += dt / pullDuration
           const p = Math.min(1, r.t)
 
           if (p > 0.28) {
-            r.pullingSupernatant = true
             const dp = easeInOutCubic((p - 0.28) / 0.72)
             r.tipFill = dp * 0.78
+            r.beadsInTips = beadPickupIntensity
             const drainedFill = lerp(0.92, 0.34, dp)
-
-            // Bead loss proportional to beadPickupIntensity (0 at optimal <= 35 uL/s!)
             const lossFraction = beadPickupIntensity * 0.62
 
             if (curMode === '96ch') {
@@ -589,8 +643,6 @@ export const LiquidHandlerCanvas: React.FC = () => {
               const targetB = Math.max(0.18, startB - lossFraction)
               colState.beadAmount = lerp(startB, targetB, dp)
             }
-          } else {
-            r.pullingSupernatant = false
           }
 
           if (p >= 1) {
@@ -598,27 +650,95 @@ export const LiquidHandlerCanvas: React.FC = () => {
             r.t = 0
           }
         } else if (r.phase === 'ASCEND_COL') {
+          // Lift while VISIBLY carrying the aspirated supernatant (and any picked-up beads!)
           r.t += dt / zDuration
           const p = Math.min(1, r.t)
           r.z = lerp(0.0, 1.0, easeInOutCubic(p))
           if (p >= 1) {
-            r.pullingSupernatant = false
+            r.startX = r.x
+            r.phase = 'MOVE_OUT'
+            r.t = 0
+            // In 96-well mode, smoothly slide the Collection / Final Elute plate into the left slot!
+            if (curMode === '96ch') {
+              const outKind: LeftPlateKind =
+                r.tipStage === 'elute' ? 'output_elute' : 'output_sample'
+              triggerLeftPlateSlide(outKind, r.tipStage, 0.14, 1)
+            }
+          }
+        } else if (r.phase === 'MOVE_OUT') {
+          // Glide smoothly to the OUT collection station with liquid still in tips
+          r.t += dt / moveDuration
+          const p = Math.min(1, r.t)
+          r.x = lerp(r.startX, outX, easeInOutCubic(p))
+          r.z = 1.0
+          if (p >= 1) {
+            r.phase = 'DESCEND_OUT'
+            r.t = 0
+          }
+        } else if (r.phase === 'DESCEND_OUT') {
+          r.t += dt / zDuration
+          const p = Math.min(1, r.t)
+          r.x = outX
+          r.z = lerp(1.0, 0.0, easeInOutCubic(p))
+          if (p >= 1) {
+            r.phase = 'DISPENSE_OUT'
+            r.t = 0
+            if (curMode === '96ch') {
+              r.outStartFill = leftPlateRef.current.fill
+            } else {
+              if (outTroughRef.current.fill > 0.82) {
+                outTroughRef.current.fill = 0.18
+              }
+              outTroughRef.current.stage = r.tipStage
+              r.outStartFill = outTroughRef.current.fill
+            }
+          }
+        } else if (r.phase === 'DISPENSE_OUT') {
+          // Smoothly empty the aspirated supernatant into OUT trough / 96-well collection plate!
+          const outDispDur = Math.max(0.32, pipettingDuration * 0.78)
+          r.t += dt / outDispDur
+          const p = Math.min(1, r.t)
+          const eased = easeInOutCubic(p)
+          r.tipFill = (1 - eased) * 0.78
+
+          if (curMode === '96ch') {
+            leftPlateRef.current.fill = lerp(r.outStartFill, 0.8, eased)
+          } else {
+            outTroughRef.current.fill = Math.min(0.88, r.outStartFill + eased * 0.14)
+          }
+
+          if (p >= 1) {
             r.tipFill = 0
+            r.beadsInTips = 0
+            r.phase = 'ASCEND_OUT'
+            r.t = 0
+          }
+        } else if (r.phase === 'ASCEND_OUT') {
+          // Lift completely empty tips, then advance seamlessly to next column / next stage!
+          r.t += dt / zDuration
+          const p = Math.min(1, r.t)
+          r.z = lerp(0.0, 1.0, easeInOutCubic(p))
+          if (p >= 1) {
             if (curMode === '96ch') {
               const curIdx = STAGES.findIndex((s) => s.id === stageRef.current)
               const nextStage = STAGES[(curIdx + 1) % STAGES.length].id
-              triggerPlateSlide(nextStage)
+              triggerLeftPlateSlide(nextStage, nextStage, 0.92, 1)
               stageRef.current = nextStage
               setStage(nextStage)
+              // Pause briefly above the left carrier while the fresh buffer plate slides into place
+              r.x = PLATE96_SOURCE_CENTER_X
+              r.startX = PLATE96_SOURCE_CENTER_X
+              r.phase = 'MOVE_SOURCE'
+              r.t = 0
             } else {
               const nextCol =
                 r.queuedCol !== null ? r.queuedCol : (r.targetCol + 1) % NUM_COLS
               r.queuedCol = null
               r.targetCol = nextCol
+              r.startX = r.x
+              r.phase = 'MOVE_SOURCE'
+              r.t = 0
             }
-            r.startX = r.x
-            r.phase = 'MOVE_SOURCE'
-            r.t = 0
           }
         }
       }
@@ -627,7 +747,7 @@ export const LiquidHandlerCanvas: React.FC = () => {
         if (c.ripple > 0) c.ripple = Math.max(0, c.ripple - dt * 1.45)
       })
 
-      // Advance 96-well buffer plate carrier slide animation (~0.48s smooth ease)
+      // Advance 96-well carrier slide animation (~0.48s smooth ease)
       const swap = plateSwapRef.current
       if (swap.active) {
         swap.t = reducedMotion ? 1 : Math.min(1, swap.t + dt / 0.48)
@@ -640,14 +760,17 @@ export const LiquidHandlerCanvas: React.FC = () => {
         | 'aspirate_buf'
         | 'dispense_beads'
         | 'aspirate_beads'
+        | 'dispense_out'
         | 'move' =
         r.phase === 'ASPIRATE'
           ? 'aspirate_buf'
           : r.phase === 'DISPENSE'
             ? 'dispense_beads'
-            : r.pullingSupernatant
+            : r.phase === 'SUPERNATANT_PULL' && r.t > 0.28
               ? 'aspirate_beads'
-              : 'move'
+              : r.phase === 'DISPENSE_OUT'
+                ? 'dispense_out'
+                : 'move'
 
       if (r.targetCol !== lastReportedCol) {
         lastReportedCol = r.targetCol
@@ -665,8 +788,8 @@ export const LiquidHandlerCanvas: React.FC = () => {
       const unit =
         curMode === '96ch'
           ? Math.min(width / 32.4, height / 11.8)
-          : Math.min(width / 23.2, height / 10.4)
-      const originX = curMode === '96ch' ? width * 0.545 : width * 0.35
+          : Math.min(width / 24.4, height / 10.4)
+      const originX = curMode === '96ch' ? width * 0.545 : width * 0.375
       const originY = height * 0.525
       projParamsRef.current = { unit, originX, originY, plateH }
 
@@ -692,7 +815,7 @@ export const LiquidHandlerCanvas: React.FC = () => {
       }
 
       // 3) Hamilton STARlet Deck Base Plate
-      const deckMinX = curMode === '96ch' ? -15.1 : -5.05
+      const deckMinX = curMode === '96ch' ? -15.1 : -6.05
       const deckMaxX = curMode === '96ch' ? 12.1 : 12.75
       drawQuad(
         [
@@ -718,17 +841,23 @@ export const LiquidHandlerCanvas: React.FC = () => {
       ctx.stroke()
       ctx.setLineDash([])
 
-      // 4) Left Station: Clean Buffer / Lysate Reservoirs (zero magnetic beads live here!)
+      // 4) Left Station:
+      //    - 8-ch mode: OUT collection trough + 4 clean buffer troughs (EQ, LY, W, EL)
+      //    - 96-well mode: Sliding carrier holding active Buffer Plate OR Output Sample/Elute Plate
       if (curMode === '8ch') {
-        STAGES.forEach((st) => {
-          const bx = getTroughX(st.bayIndex)
-          const halfW = 0.33
+        const drawSlimTrough = (
+          bx: number,
+          lvl: number,
+          rgb: [number, number, number],
+          borderHex: string,
+          isActive: boolean,
+          label: string,
+        ) => {
+          const halfW = 0.32
           const y0 = -0.35
           const y1 = 7.35
           const wallH = 0.36
-          const isActiveBay = st.id === curStage
-          const lvl = troughLevelsRef.current[st.bayIndex]
-          const liqH = lerp(0.05, wallH * 0.86, lvl)
+          const liqH = lerp(0.04, wallH * 0.86, lvl)
 
           drawQuad(
             [
@@ -747,7 +876,7 @@ export const LiquidHandlerCanvas: React.FC = () => {
               iso(bx + halfW - 0.03, y1, liqH),
               iso(bx - halfW + 0.03, y1, liqH),
             ],
-            rgbStr(st.colorRgb, isActiveBay ? 0.32 : 0.14),
+            rgbStr(rgb, isActive ? 0.34 : 0.16),
           )
 
           drawQuad(
@@ -757,8 +886,8 @@ export const LiquidHandlerCanvas: React.FC = () => {
               iso(bx + halfW - 0.04, y1 - 0.08, liqH),
               iso(bx - halfW + 0.04, y1 - 0.08, liqH),
             ],
-            rgbStr(st.colorRgb, isActiveBay ? 0.44 : 0.18),
-            rgbStr(st.colorRgb, isActiveBay ? 0.72 : 0.28),
+            rgbStr(rgb, isActive ? 0.44 : 0.2),
+            rgbStr(rgb, isActive ? 0.72 : 0.3),
             0.9,
           )
 
@@ -770,8 +899,8 @@ export const LiquidHandlerCanvas: React.FC = () => {
               iso(bx - halfW, y1, wallH),
             ],
             'rgba(243, 239, 231, 0.38)',
-            isActiveBay ? rgbStr(st.colorRgb, 0.72) : 'rgba(195, 188, 175, 0.8)',
-            isActiveBay ? 1.2 : 0.9,
+            isActive ? rgbStr(rgb, 0.78) : 'rgba(195, 188, 175, 0.8)',
+            isActive ? 1.2 : 0.9,
           )
 
           drawQuad(
@@ -782,27 +911,60 @@ export const LiquidHandlerCanvas: React.FC = () => {
               iso(bx - halfW, y1, wallH),
             ],
             undefined,
-            isActiveBay ? rgbStr(st.colorRgb, 0.85) : 'rgba(175, 168, 155, 0.75)',
-            isActiveBay ? 1.3 : 0.9,
+            isActive ? rgbStr(rgb, 0.85) : 'rgba(175, 168, 155, 0.75)',
+            isActive ? 1.3 : 0.9,
           )
 
           const lbl = iso(bx, 8.08, 0)
           ctx.save()
-          const compactLabels = width < 580
-          ctx.font = '600 8.5px "JetBrains Mono", monospace'
+          ctx.font = '600 8px "JetBrains Mono", monospace'
           ctx.textAlign = 'center'
           ctx.textBaseline = 'top'
-          ctx.fillStyle = isActiveBay ? st.hex : 'rgba(125, 130, 122, 0.85)'
-          const shortCode = ['EQ', 'LY', 'W', 'EL'][st.bayIndex]
-          ctx.fillText(
-            compactLabels ? shortCode : st.shortLabel.slice(0, 5).toUpperCase(),
-            lbl.x,
-            lbl.y + 4,
-          )
+          ctx.fillStyle = isActive ? borderHex : 'rgba(125, 130, 122, 0.85)'
+          ctx.fillText(label, lbl.x, lbl.y + 4)
           ctx.restore()
+        }
+
+        // Dedicated OUT (Collection / Waste) trough on far left
+        const outActive =
+          r.phase === 'MOVE_OUT' || r.phase === 'DESCEND_OUT' || r.phase === 'DISPENSE_OUT'
+        const outMeta = STAGE_MAP[outTroughRef.current.stage]
+        drawSlimTrough(
+          OUT_TROUGH_X,
+          outTroughRef.current.fill,
+          outMeta.colorRgb,
+          '#525750',
+          outActive,
+          'OUT',
+        )
+
+        // Subtle separator between OUT and fresh reagent bays
+        const sepA = iso(-4.66, -0.4, 0)
+        const sepB = iso(-4.66, 7.45, 0)
+        ctx.beginPath()
+        ctx.moveTo(sepA.x, sepA.y)
+        ctx.lineTo(sepB.x, sepB.y)
+        ctx.setLineDash([2, 3])
+        ctx.strokeStyle = 'rgba(24, 26, 24, 0.14)'
+        ctx.lineWidth = 0.8
+        ctx.stroke()
+        ctx.setLineDash([])
+
+        // 4 clean buffer troughs (EQ, LY, W, EL)
+        STAGES.forEach((st) => {
+          const isActiveBay = st.id === curStage && !outActive
+          const shortCode = ['EQ', 'LY', 'W', 'EL'][st.bayIndex]
+          drawSlimTrough(
+            getTroughX(st.bayIndex),
+            troughLevelsRef.current[st.bayIndex],
+            st.colorRgb,
+            st.hex,
+            isActiveBay,
+            shortCode,
+          )
         })
       } else {
-        // 96-well mode: Left 96-Well Deep-Well Reagent Plate with smooth carrier-rail slide transition
+        // 96-well mode: Left carrier holds either Source Buffer Plate OR Output Sample/Elute Plate
         const deepH = 0.44
         const lx0 = PLATE96_LEFT_START_X - 0.58
         const lx1 = PLATE96_LEFT_START_X + 11.58
@@ -811,17 +973,44 @@ export const LiquidHandlerCanvas: React.FC = () => {
         const srcWellRx = unit * 0.34
         const srcWellRy = unit * 0.21
 
-        const drawSourceBufferPlate = (
-          plateStage: ProtocolStage,
+        const getPlateStyle = (kind: LeftPlateKind, liquidStage: ProtocolStage) => {
+          if (kind === 'output_elute') {
+            return {
+              label: 'FINAL ELUTE · 96-WELL',
+              rgb: STAGE_MAP.elute.colorRgb,
+              hex: STAGE_MAP.elute.hex,
+              rimTint: '#1B5E57',
+            }
+          }
+          if (kind === 'output_sample') {
+            return {
+              label: 'SAMPLE / WASTE · 96-WELL',
+              rgb: STAGE_MAP[liquidStage].colorRgb,
+              hex: '#525750',
+              rimTint: '#6E736B',
+            }
+          }
+          const m = STAGE_MAP[kind]
+          return {
+            label: m.plateLabel,
+            rgb: m.colorRgb,
+            hex: m.hex,
+            rimTint: m.hex,
+          }
+        }
+
+        const drawLeftPlate96 = (
+          kind: LeftPlateKind,
+          liquidStage: ProtocolStage,
           fill: number,
           yShift: number,
           opacity: number,
         ) => {
           if (opacity <= 0.01) return
-          const meta = STAGE_MAP[plateStage]
-          const liqZ = lerp(0.08, deepH - 0.03, fill)
+          const st = getPlateStyle(kind, liquidStage)
+          const liqZ = lerp(0.06, deepH - 0.03, fill)
           const dropY = (deepH - liqZ) * 0.98 * unit
-          const fillScale = 0.58 + fill * 0.34
+          const fillScale = 0.44 + fill * 0.46
           const y0 = ly0 + yShift
           const y1 = ly1 + yShift
 
@@ -840,8 +1029,8 @@ export const LiquidHandlerCanvas: React.FC = () => {
 
           drawQuad(
             [iso(lx0, y1, 0), iso(lx1, y1, 0), iso(lx1, y1, deepH), iso(lx0, y1, deepH)],
-            '#EDE8DE',
-            rgbStr(meta.colorRgb, 0.55),
+            kind.startsWith('output') ? '#E9E5DC' : '#EDE8DE',
+            rgbStr(st.rgb, 0.55),
             1,
           )
           drawQuad(
@@ -851,18 +1040,18 @@ export const LiquidHandlerCanvas: React.FC = () => {
               iso(lx1 - 0.1, y1, liqZ),
               iso(lx0 + 0.1, y1, liqZ),
             ],
-            rgbStr(meta.colorRgb, 0.2),
+            rgbStr(st.rgb, 0.2),
           )
           drawQuad(
             [iso(lx0, y0, 0), iso(lx0, y1, 0), iso(lx0, y1, deepH), iso(lx0, y0, deepH)],
             '#E5DFD3',
-            rgbStr(meta.colorRgb, 0.45),
+            rgbStr(st.rgb, 0.45),
             1,
           )
           drawQuad(
             [iso(lx0, y0, deepH), iso(lx1, y0, deepH), iso(lx1, y1, deepH), iso(lx0, y1, deepH)],
             '#FAF8F4',
-            rgbStr(meta.colorRgb, 0.72),
+            st.rimTint,
             1.15,
           )
 
@@ -881,22 +1070,25 @@ export const LiquidHandlerCanvas: React.FC = () => {
           ctx.lineWidth = 0.65
           ctx.stroke()
 
-          // Batched Pass 2: all 96 liquid menisci
-          ctx.beginPath()
-          for (let row = 0; row < NUM_ROWS; row++) {
-            for (let col = 0; col < NUM_COLS; col++) {
-              const c = iso(PLATE96_LEFT_START_X + col, row + yShift, deepH)
-              const ly = c.y + dropY * 0.45
-              ctx.moveTo(c.x + srcWellRx * fillScale, ly)
-              ctx.ellipse(c.x, ly, srcWellRx * fillScale, srcWellRy * fillScale, 0, 0, Math.PI * 2)
+          // Batched Pass 2: all 96 smooth dynamic liquid menisci
+          if (fill > 0.05) {
+            ctx.beginPath()
+            for (let row = 0; row < NUM_ROWS; row++) {
+              for (let col = 0; col < NUM_COLS; col++) {
+                const c = iso(PLATE96_LEFT_START_X + col, row + yShift, deepH)
+                const ly = c.y + dropY * 0.45
+                ctx.moveTo(c.x + srcWellRx * fillScale, ly)
+                ctx.ellipse(c.x, ly, srcWellRx * fillScale, srcWellRy * fillScale, 0, 0, Math.PI * 2)
+              }
             }
+            ctx.fillStyle = rgbStr(st.rgb, 0.22 + fill * 0.48)
+            ctx.fill()
           }
-          ctx.fillStyle = rgbStr(meta.colorRgb, 0.24 + fill * 0.46)
-          ctx.fill()
 
           ctx.restore()
         }
 
+        const curLeft = leftPlateRef.current
         if (swap.active) {
           const eased = easeInOutCubic(swap.t)
           const slideDist = 4.6
@@ -905,32 +1097,30 @@ export const LiquidHandlerCanvas: React.FC = () => {
           const outAlpha = Math.max(0, 1 - eased * 1.15)
           const inAlpha = Math.min(1, eased * 1.15)
 
-          // Draw back-to-front along wy so incoming/outgoing plates never z-fight
           if (outShift < inShift) {
-            drawSourceBufferPlate(swap.fromStage, swap.fromFill, outShift, outAlpha)
-            drawSourceBufferPlate(swap.toStage, sourcePlateFillRef.current, inShift, inAlpha)
+            drawLeftPlate96(swap.fromKind, swap.fromLiquidStage, swap.fromFill, outShift, outAlpha)
+            drawLeftPlate96(curLeft.kind, curLeft.liquidStage, curLeft.fill, inShift, inAlpha)
           } else {
-            drawSourceBufferPlate(swap.toStage, sourcePlateFillRef.current, inShift, inAlpha)
-            drawSourceBufferPlate(swap.fromStage, swap.fromFill, outShift, outAlpha)
+            drawLeftPlate96(curLeft.kind, curLeft.liquidStage, curLeft.fill, inShift, inAlpha)
+            drawLeftPlate96(swap.fromKind, swap.fromLiquidStage, swap.fromFill, outShift, outAlpha)
           }
         } else {
-          drawSourceBufferPlate(curStage, sourcePlateFillRef.current, 0, 1)
+          drawLeftPlate96(curLeft.kind, curLeft.liquidStage, curLeft.fill, 0, 1)
         }
 
-        // Cross-faded crisp plate label below front deck border
-        const stageMeta = STAGE_MAP[curStage]
+        const curStyle = getPlateStyle(curLeft.kind, curLeft.liquidStage)
         const srcLbl = iso(PLATE96_SOURCE_CENTER_X, 8.15, 0)
         ctx.save()
         ctx.font = '600 8px "JetBrains Mono", monospace'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'top'
         ctx.globalAlpha = swap.active ? easeInOutCubic(swap.t) : 1
-        ctx.fillStyle = stageMeta.hex
-        ctx.fillText(stageMeta.plateLabel, srcLbl.x, srcLbl.y + 6)
+        ctx.fillStyle = curStyle.hex
+        ctx.fillText(curStyle.label, srcLbl.x, srcLbl.y + 6)
         ctx.restore()
       }
 
-      // 5) Right Station: SergiLabSupplies 96-Well Magnetic Rack + Custom PCR Plate (where Ni-MAG beads live!)
+      // 5) Right Station: SergiLabSupplies 96-Well Magnetic Rack + Custom PCR Plate (Ni-MAG beads)
       const magBaseH = 0.14
       const px0 = -0.58
       const px1 = 11.58
@@ -1014,7 +1204,6 @@ export const LiquidHandlerCanvas: React.FC = () => {
       const wellRx = unit * 0.34
       const wellRy = unit * 0.21
 
-      // Batch all 96 empty well rims
       ctx.beginPath()
       for (let row = 0; row < NUM_ROWS; row++) {
         for (let col = 0; col < NUM_COLS; col++) {
@@ -1042,8 +1231,6 @@ export const LiquidHandlerCanvas: React.FC = () => {
         ctx.restore()
       }
 
-      // Draw each column's smooth liquid volume AND dynamic Ni-MAG magnetic bead pellets
-      // (beads live in the wells even when liquid is empty, and visibly shrink if pulled out!)
       for (let col = 0; col < NUM_COLS; col++) {
         const colState = columnsRef.current[col]
 
@@ -1116,8 +1303,7 @@ export const LiquidHandlerCanvas: React.FC = () => {
           }
         }
 
-        // Ni-MAG magnetic bead pellet pinned to the left magnet wall of every well:
-        // Radius scales visibly with sqrt(beadAmount) so bead loss from high flow rate is clearly visible!
+        // Ni-MAG magnetic bead pellet pinned to left magnet wall (scales smoothly with sqrt(beadAmount))
         const pelletScale = Math.sqrt(Math.max(0.08, colState.beadAmount))
         const beadRx = Math.max(0.75, wellRx * 0.34 * pelletScale)
         const beadRy = Math.max(0.65, wellRy * 0.44 * pelletScale)
@@ -1133,7 +1319,6 @@ export const LiquidHandlerCanvas: React.FC = () => {
         ctx.fill()
       }
 
-      // Plate front labels
       if (curMode === '8ch') {
         for (let col = 0; col < NUM_COLS; col++) {
           const lbl = iso(col, 8.08, 0)
@@ -1190,9 +1375,9 @@ export const LiquidHandlerCanvas: React.FC = () => {
       const manifoldZ = tipTopZ + 0.32
       const activeFluidRgb = STAGE_MAP[r.tipStage].colorRgb
 
-      // Bead speckles ONLY appear inside tips when aspirating supernatant FROM the bead wells at high flow rate!
-      const showBeadPickupInTips =
-        r.pullingSupernatant && beadPickupIntensity > 0.08 && r.tipFill > 0.05
+      // Beads are visibly carried inside tips from SUPERNATANT_PULL all the way through DISPENSE_OUT!
+      const beadsVisibleInTips = r.beadsInTips > 0.08 && r.tipFill > 0.05
+      const beadsFlowDir = r.phase === 'DISPENSE_OUT' ? -1 : 1
 
       const headX =
         curMode === '8ch' && (r.phase === 'DISPENSE' || r.phase === 'SUPERNATANT_PULL')
@@ -1265,9 +1450,10 @@ export const LiquidHandlerCanvas: React.FC = () => {
           ctx.stroke()
 
           if (r.tipFill > 0.02) {
-            const jitter = showBeadPickupInTips
-              ? Math.sin(elapsed * 24 + row * 1.3) * 0.04 * beadPickupIntensity
-              : 0
+            const jitter =
+              beadsVisibleInTips && r.phase === 'SUPERNATANT_PULL'
+                ? Math.sin(elapsed * 24 + row * 1.3) * 0.04 * r.beadsInTips
+                : 0
             const f = Math.max(0.03, Math.min(0.94, r.tipFill + jitter))
             const liqY = bot.y - f * (tipHeightPx * 0.9)
             const halfLiqW = lerp(halfBotW, halfTopW * 0.86, f)
@@ -1281,16 +1467,20 @@ export const LiquidHandlerCanvas: React.FC = () => {
             ctx.fillStyle = rgbStr(activeFluidRgb, 0.88)
             ctx.fill()
 
-            // Dark Ni-MAG beads visually rising UP from the well into the tip!
-            if (showBeadPickupInTips) {
-              const count = beadPickupIntensity > 0.55 ? 3 : 2
+            if (beadsVisibleInTips) {
+              const count = r.beadsInTips > 0.55 ? 3 : 2
+              const moving =
+                r.phase === 'SUPERNATANT_PULL' || r.phase === 'DISPENSE_OUT'
               for (let b = 0; b < count; b++) {
-                const prog = (elapsed * 2.4 + row * 0.19 + b * 0.33) % 1
+                const baseProg = (row * 0.19 + b * 0.33) % 1
+                const prog = moving
+                  ? ((baseProg + elapsed * 2.3 * beadsFlowDir) % 1 + 1) % 1
+                  : baseProg
                 const bY = lerp(bot.y - 1.5, liqY + 1.5, prog)
-                const bX = bot.x + Math.sin(prog * 9 + row + b) * 0.7
+                const bX = bot.x + Math.sin(prog * 9 + row + b) * 0.65
                 ctx.beginPath()
-                ctx.arc(bX, bY, 1.35, 0, Math.PI * 2)
-                ctx.fillStyle = `rgba(38, 29, 26, ${0.88 * Math.min(1, beadPickupIntensity * 1.15)})`
+                ctx.arc(bX, bY, 1.3, 0, Math.PI * 2)
+                ctx.fillStyle = `rgba(38, 29, 26, ${0.88 * Math.min(1, r.beadsInTips * 1.15)})`
                 ctx.fill()
               }
             }
@@ -1309,9 +1499,9 @@ export const LiquidHandlerCanvas: React.FC = () => {
         ctx.beginPath()
         ctx.moveTo(manifoldBack.x, manifoldBack.y - 1.5)
         ctx.lineTo(manifoldFront.x, manifoldFront.y - 1.5)
-        ctx.strokeStyle = showBeadPickupInTips
+        ctx.strokeStyle = beadsVisibleInTips
           ? '#B85636'
-          : r.phase === 'ASPIRATE' || r.phase === 'DISPENSE' || r.pullingSupernatant
+          : r.tipFill > 0.05
             ? STAGE_MAP[r.tipStage].hex
             : 'rgba(250, 248, 244, 0.45)'
         ctx.lineWidth = 1.6
@@ -1415,24 +1605,29 @@ export const LiquidHandlerCanvas: React.FC = () => {
           ctx.fillStyle = rgbStr(activeFluidRgb, 0.86)
           ctx.fill()
 
-          // Pass 4: Dark magnetic beads ONLY when pulling supernatant OUT of init_beads at excessive flow rate!
-          if (showBeadPickupInTips) {
+          // Pass 4: Dark magnetic beads carried inside tips until dispensed into collection plate!
+          if (beadsVisibleInTips) {
             ctx.beginPath()
-            const stride = beadPickupIntensity > 0.5 ? 1 : 2
+            const stride = r.beadsInTips > 0.5 ? 1 : 2
+            const moving =
+              r.phase === 'SUPERNATANT_PULL' || r.phase === 'DISPENSE_OUT'
             for (let i = 0; i < 96; i += stride) {
               const x = tipPtsX[i]
               const y = tipPtsY[i]
-              const prog = (elapsed * 2.5 + i * 0.13) % 1
+              const baseProg = (i * 0.13) % 1
+              const prog = moving
+                ? ((baseProg + elapsed * 2.4 * beadsFlowDir) % 1 + 1) % 1
+                : baseProg
               const bY = lerp(y - 1.2, y - liqH + 1.0, prog)
               ctx.moveTo(x + 1.0, bY)
               ctx.arc(x, bY, 1.0, 0, Math.PI * 2)
             }
-            ctx.fillStyle = `rgba(38, 29, 26, ${0.86 * Math.min(1, beadPickupIntensity * 1.15)})`
+            ctx.fillStyle = `rgba(38, 29, 26, ${0.86 * Math.min(1, r.beadsInTips * 1.15)})`
             ctx.fill()
           }
         }
 
-        const accentHex = showBeadPickupInTips
+        const accentHex = beadsVisibleInTips
           ? '#B85636'
           : STAGE_MAP[r.tipStage].hex
 
@@ -1540,12 +1735,16 @@ export const LiquidHandlerCanvas: React.FC = () => {
         ? `await lh.aspirate96(${activeStageMeta.resourceName}, volume=200)`
         : phaseDisplay === 'aspirate_beads'
           ? `await lh.aspirate96(init_beads, volume=200, flow_rate=${flowRate})`
-          : `await lh.dispense96(init_beads, volume=200, speed_of_mixing=${mixSpeed})`
+          : phaseDisplay === 'dispense_out'
+            ? `await lh.dispense96(${activeStageMeta.outputResourceName}, volume=200)`
+            : `await lh.dispense96(init_beads, volume=200, speed_of_mixing=${mixSpeed})`
       : phaseDisplay === 'aspirate_buf'
         ? `await lh.aspirate(${activeStageMeta.resourceName}["A${colNum}:H${colNum}"], vols=200)`
         : phaseDisplay === 'aspirate_beads'
           ? `await lh.aspirate(init_beads["A${colNum}:H${colNum}"], vols=200, flow_rates=${flowRate})`
-          : `await lh.dispense(init_beads["A${colNum}:H${colNum}"], vols=200, flow_rates=${flowRate})`
+          : phaseDisplay === 'dispense_out'
+            ? `await lh.dispense(${activeStageMeta.outputResourceName}["A${colNum}:H${colNum}"], vols=200)`
+            : `await lh.dispense(init_beads["A${colNum}:H${colNum}"], vols=200, flow_rates=${flowRate})`
 
   return (
     <figure className="relative flex flex-col rounded-xl border border-[#E5DFD3] bg-[#F6F3EC]/85 shadow-[0_12px_36px_-20px_rgba(24,26,24,0.14)] overflow-hidden">
@@ -1729,10 +1928,7 @@ export const LiquidHandlerCanvas: React.FC = () => {
 
       {/* Caption */}
       <figcaption className="border-t border-[#E5DFD3] bg-[#F3EFE7]/60 px-4 py-2 text-[11px] leading-relaxed text-[#525750]">
-        Magnetic-bead Ni-NTA purification of fluorescent <span className="font-mono text-[#181A18]">mKate</span> on a
-        Hamilton STARlet (<span className="font-mono text-[#181A18]">PyLabRobot</span>). Slower speeds
-        (<span className="font-mono text-[#181A18]">25 µL/s</span>) keep Ni-MAG beads pinned during supernatant
-        aspiration; faster speeds pull beads up into the tips and shrink the pellet.
+        {renderInlineText(FIGURE_CAPTIONS.liquidHandler)}
       </figcaption>
     </figure>
   )
