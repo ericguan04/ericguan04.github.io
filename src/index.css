@@ -85,11 +85,398 @@ input[type="range"].temp-slider::-moz-range-thumb {
   animation: orbit-spin 42s linear infinite;
 }
 
+/* Delicate alternating editorial shimmer for hero headline pillars */
+@keyframes hero-shimmer-sweep {
+  0% {
+    background-position: 115% 50%;
+  }
+  28% {
+    background-position: -15% 50%;
+  }
+  100% {
+    background-position: -15% 50%;
+  }
+}
+
+.hero-shimmer {
+  color: #1B5E57;
+  background-image: linear-gradient(
+    112deg,
+    #1B5E57 0%,
+    #1B5E57 41%,
+    #35847A 47.5%,
+    #66B5AB 50%,
+    #35847A 52.5%,
+    #1B5E57 59%,
+    #1B5E57 100%
+  );
+  background-size: 260% 100%;
+  background-position: 115% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding-inline: 0.09em;
+  margin-inline: -0.09em;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+  animation: hero-shimmer-sweep 7.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.hero-shimmer-secondary {
+  animation-delay: -3.8s;
+}
+
+/* Closed-loop chibi micro-animations */
+@keyframes chibi-seq-fold {
+  0% {
+    opacity: 0;
+    transform: translate(var(--nx, 0px), var(--ny, 0px)) scale(0.75);
+  }
+  10% {
+    opacity: 0.95;
+    transform: translate(var(--nx, 0px), var(--ny, 0px)) scale(1);
+  }
+  21% {
+    opacity: 0.95;
+    transform: translate(var(--nx, 0px), var(--ny, 0px)) scale(1);
+  }
+  37% {
+    opacity: 0.9;
+    transform: translate(0px, 0px) scale(0.82);
+  }
+  44%, 100% {
+    opacity: 0;
+    transform: translate(0px, 0px) scale(0.35);
+  }
+}
+
+@keyframes chibi-seq-rail {
+  0% {
+    opacity: 0;
+  }
+  10%, 24% {
+    opacity: 0.35;
+  }
+  38%, 100% {
+    opacity: 0;
+  }
+}
+
+@keyframes chibi-noise-in {
+  0% {
+    opacity: 0;
+    transform: translate(var(--nx, 0px), var(--ny, 0px)) scale(0.4);
+  }
+  12%, 22% {
+    opacity: 0.72;
+    transform: translate(var(--nx, 0px), var(--ny, 0px)) scale(1);
+  }
+  38% {
+    opacity: 0.8;
+    transform: translate(0px, 0px) scale(0.65);
+  }
+  44%, 100% {
+    opacity: 0;
+    transform: translate(0px, 0px) scale(0.2);
+  }
+}
+
+@keyframes chibi-sparkle-pop {
+  0%, 22% {
+    opacity: 0;
+    transform: scale(0.15) rotate(0deg);
+  }
+  31% {
+    opacity: 1;
+    transform: scale(1.22) rotate(24deg);
+  }
+  40% {
+    opacity: 0.9;
+    transform: scale(0.95) rotate(48deg);
+  }
+  48%, 100% {
+    opacity: 0;
+    transform: scale(0.15) rotate(72deg);
+  }
+}
+
+@keyframes chibi-helix-wind {
+  0%, 29% {
+    stroke-dashoffset: 32;
+    opacity: 0;
+  }
+  34% {
+    opacity: 1;
+  }
+  49% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  79% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  87%, 100% {
+    stroke-dashoffset: -32;
+    opacity: 0;
+  }
+}
+
+@keyframes chibi-hbond-fade {
+  0%, 54%, 84%, 100% {
+    opacity: 0;
+  }
+  63%, 78% {
+    opacity: 0.58;
+  }
+}
+
+@keyframes chibi-protein-bob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes chibi-bot-patrol {
+  0%, 16% {
+    transform: translateX(-28px);
+  }
+  46%, 68% {
+    transform: translateX(26px);
+  }
+  96%, 100% {
+    transform: translateX(-28px);
+  }
+}
+
+@keyframes chibi-bot-bob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  8% {
+    transform: translateY(1.1px);
+  }
+  16% {
+    transform: translateY(0px);
+  }
+  26%, 36% {
+    transform: translateY(-1.4px);
+  }
+  31%, 41% {
+    transform: translateY(0.2px);
+  }
+  56% {
+    transform: translateY(1.1px);
+  }
+  64% {
+    transform: translateY(0px);
+  }
+  78%, 88% {
+    transform: translateY(-1.4px);
+  }
+  83%, 93% {
+    transform: translateY(0.2px);
+  }
+}
+
+@keyframes chibi-bot-blink {
+  0%, 44%, 49%, 100% {
+    transform: scaleY(1);
+  }
+  46.5% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes chibi-drop-fall {
+  0%, 50%, 70%, 100% {
+    opacity: 0;
+    transform: translateY(0px) scale(0.6);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(1px) scale(1);
+  }
+  65% {
+    opacity: 0.9;
+    transform: translateY(7px) scale(0.85);
+  }
+}
+
+@keyframes chibi-well-glow {
+  0%, 58%, 82%, 100% {
+    opacity: 0.35;
+  }
+  68% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes chibi-ed-breathe {
+  0%, 100% {
+    transform: scale(0.985);
+    opacity: 0.68;
+  }
+  50% {
+    transform: scale(1.025);
+    opacity: 0.98;
+  }
+}
+
+@keyframes chibi-rotamer-alt {
+  0%, 38%, 100% {
+    opacity: 0.92;
+  }
+  50%, 82% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes chibi-rotamer-alt-b {
+  0%, 38%, 100% {
+    opacity: 0.22;
+  }
+  50%, 82% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes chibi-twinkle {
+  0%, 100% {
+    opacity: 0.28;
+    transform: scale(0.82);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.18);
+  }
+}
+
+.chibi-helix-seg {
+  stroke-dasharray: 32;
+  animation: chibi-helix-wind 5.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.chibi-hbond {
+  animation: chibi-hbond-fade 5.4s ease-in-out infinite;
+}
+
+.chibi-protein-bob {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chibi-protein-bob 2.8s ease-in-out infinite;
+}
+
+.chibi-seq-letter {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chibi-seq-fold 5.4s cubic-bezier(0.35, 0, 0.2, 1) infinite;
+}
+
+.chibi-seq-rail {
+  animation: chibi-seq-rail 5.4s ease-in-out infinite;
+}
+
+.chibi-noise-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chibi-noise-in 5.4s cubic-bezier(0.35, 0, 0.2, 1) infinite;
+}
+
+.chibi-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chibi-sparkle-pop 5.4s ease-in-out infinite;
+}
+
+.chibi-bot-patrol {
+  animation: chibi-bot-patrol 5.2s ease-in-out infinite;
+}
+
+.chibi-bot-bob {
+  animation: chibi-bot-bob 5.2s ease-in-out infinite;
+}
+
+.chibi-bot-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chibi-bot-blink 3.6s ease-in-out infinite;
+}
+
+.chibi-drop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chibi-drop-fall 5.2s ease-in infinite;
+}
+
+.chibi-well-fill {
+  animation: chibi-well-glow 5.2s ease-in-out infinite;
+}
+
+.chibi-ed-mesh {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chibi-ed-breathe 4.2s ease-in-out infinite;
+}
+
+.chibi-coot-green {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chibi-ed-breathe 3.8s ease-in-out infinite;
+}
+
+.chibi-coot-red {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chibi-ed-breathe 3.8s ease-in-out 1.4s infinite;
+}
+
+.chibi-rotamer-b {
+  animation: chibi-rotamer-alt-b 3.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .animate-orbit-slow {
+  .animate-orbit-slow,
+  .chibi-helix-seg,
+  .chibi-hbond,
+  .chibi-protein-bob,
+  .chibi-seq-letter,
+  .chibi-seq-rail,
+  .chibi-noise-dot,
+  .chibi-sparkle,
+  .chibi-bot-patrol,
+  .chibi-bot-bob,
+  .chibi-bot-eye,
+  .chibi-drop,
+  .chibi-well-fill,
+  .chibi-ed-mesh,
+  .chibi-coot-green,
+  .chibi-coot-red,
+  .chibi-rotamer-b,
+  .hero-shimmer {
     animation: none;
+  }
+  .hero-shimmer {
+    -webkit-text-fill-color: #1B5E57;
+  }
+  .chibi-helix-seg {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  .chibi-hbond {
+    opacity: 0.45;
+  }
+  .chibi-seq-letter,
+  .chibi-seq-rail,
+  .chibi-noise-dot {
+    opacity: 0;
   }
 }

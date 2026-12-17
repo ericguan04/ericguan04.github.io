@@ -1,8 +1,9 @@
 // ============================================================================
 // Single source of truth for all editable text content on the website.
 // Inline formatting supported in paragraphs & captions:
-//   **bold text**   -> medium charcoal emphasis
-//   `code token`    -> monospace highlight
+//   [label](https://url) -> delicate archival inline link
+//   **bold text**        -> medium charcoal emphasis
+//   `code token`         -> monospace highlight
 // ============================================================================
 
 export type FigureId = 'cryo-rt' | 'natural-vs-designed' | 'liquid-handler'
@@ -61,11 +62,13 @@ export const PROFILE = {
   cvSubtitle: 'Academic CV · Updated 2026',
   cvPages: ['./cv/cv-page-1.png', './cv/cv-page-2.png'],
 
-  // Hero headline (the `accent` phrase renders in italic lab teal)
+  // Hero headline (both accent phrases render in italic lab teal with a delicate alternating shimmer)
   heroHeadline: {
     prefix: 'Closing the loop between ',
-    accent: 'generative protein modeling',
-    suffix: ' and robotic automation.',
+    accentPrimary: 'generative protein modeling',
+    connector: ' and ',
+    accentSecondary: 'robotic automation',
+    suffix: '.',
   },
   intro:
     'I am a post-baccalaureate researcher at the CUNY Advanced Science Research Center and a Computer Science & Math graduate from Macaulay Hunter College. My interests lie at the intersection of protein discovery, deep learning, and open-source lab automation.',
@@ -105,7 +108,7 @@ export const ABOUT = {
   heading: 'About',
   currentlyLabel: 'Currently',
   currently:
-    "NSF RaMP Post-bacc Fellow in **Daniel Keedy's lab** at the CUNY ASRC.",
+    "NSF RaMP Post-bacc Fellow in [Daniel Keedy's lab](https://keedylab.org/) at the CUNY ASRC.",
   interestsLabel: 'Interests',
   interests: [
     'Computational Protein Design & Discovery',
@@ -114,8 +117,8 @@ export const ABOUT = {
     'Open-Source Tools',
   ],
   paragraphs: [
-    "I studied Computer Science and Math at **Macaulay Hunter College**, where I first got into research working on machine learning and autonomous robot navigation. During my junior year, attending MIT's **Quantitative Methods Workshop** introduced me to deep learning for protein structure prediction and liquid-handling robots for wet-lab automation.",
-    "Since then, I have explored both in my research: building open-source robotic purification protocols in **Sergey Ovchinnikov's lab at MIT**, and now studying protein conformational flexibility and cryo-to-room-temperature dynamics in **Daniel Keedy's lab at the CUNY ASRC**. What excites me most is how computational models and automated wet-lab experiments can continuously inform each other, and I am eager to explore that intersection in graduate school.",
+    "I studied Computer Science and Math at [Macaulay Hunter College](https://www.hunter.cuny.edu/macaulay-honors-college-at-hunter-college/), where I first got into research working on machine learning and autonomous robot navigation. During my junior year, attending MIT's [Quantitative Methods Workshop](https://biology.mit.edu/outreach/quantitative-methods-workshop/program-details-qmw/) introduced me to deep learning for protein structure prediction and liquid-handling robots for wet-lab automation.",
+    "Since then, I have explored both in my research: building open-source robotic purification protocols in [Sergey Ovchinnikov's lab](https://solab.org/) at MIT, and now studying protein conformational flexibility and cryo-to-room-temperature dynamics in [Daniel Keedy's lab](https://keedylab.org/) at the CUNY ASRC. What excites me most is how computational models and automated wet-lab experiments can continuously inform each other, and I am eager to explore that intersection in graduate school.",
   ],
 }
 

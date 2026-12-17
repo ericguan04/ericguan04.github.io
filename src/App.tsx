@@ -23,6 +23,7 @@ import { DraftingRule, Reveal } from './components/ScrollReveal'
 import { AmbientBackground } from './components/AmbientBackground'
 import { DocumentModal, type ViewableDocument } from './components/DocumentModal'
 import { ConnectCard } from './components/ConnectCard'
+import { TrajectoryList } from './components/TrajectoryList'
 import { useScrollState, type SectionId } from './hooks/useScrollState'
 import { renderInlineText } from './utils/richText'
 
@@ -166,8 +167,12 @@ export function App() {
 
               <h1 className="font-serif text-[34px] sm:text-[48px] font-normal tracking-tight text-[#181A18] leading-[1.11]">
                 {PROFILE.heroHeadline.prefix}
-                <em className="italic text-[#1B5E57]">
-                  {PROFILE.heroHeadline.accent}
+                <em className="italic hero-shimmer">
+                  {PROFILE.heroHeadline.accentPrimary}
+                </em>
+                {PROFILE.heroHeadline.connector}
+                <em className="italic hero-shimmer hero-shimmer-secondary">
+                  {PROFILE.heroHeadline.accentSecondary}
                 </em>
                 {PROFILE.heroHeadline.suffix}
               </h1>
@@ -340,26 +345,8 @@ export function App() {
             </Reveal>
 
             {/* Compact Editorial Timeline */}
-            <Reveal className="divide-y divide-[#E5DFD3] border-y border-[#E5DFD3]">
-              {TIMELINE.map((entry) => (
-                <div
-                  key={`${entry.period}-${entry.org}`}
-                  className="grid grid-cols-1 gap-1.5 py-4 sm:grid-cols-12 sm:items-baseline sm:gap-4 hover:bg-[#F3EFE7]/55 transition-colors px-2 -mx-2 rounded-md"
-                >
-                  <div className="sm:col-span-3 font-mono text-xs text-[#7D827A]">
-                    {entry.period}
-                  </div>
-                  <div className="sm:col-span-5">
-                    <div className="font-medium text-[15px] text-[#181A18]">
-                      {entry.role}
-                    </div>
-                    <div className="text-sm text-[#1B5E57]">{entry.org}</div>
-                  </div>
-                  <div className="sm:col-span-4 text-sm leading-relaxed text-[#525750]">
-                    {entry.note}
-                  </div>
-                </div>
-              ))}
+            <Reveal>
+              <TrajectoryList entries={TIMELINE} />
             </Reveal>
 
             {/* Honors + Toolkit Grid */}
