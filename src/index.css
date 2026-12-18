@@ -128,6 +128,41 @@ input[type="range"].temp-slider::-moz-range-thumb {
   animation-delay: -3.8s;
 }
 
+/* Playful tiny sequential hop for navbar tagline terms */
+@keyframes nav-tag-hop {
+  0%, 100% {
+    transform: translateY(0px);
+    color: #7D827A;
+  }
+  3.5% {
+    transform: translateY(-3.2px);
+    color: var(--tag-accent, #1B5E57);
+  }
+  7% {
+    transform: translateY(0.4px);
+    color: var(--tag-accent, #1B5E57);
+  }
+  10% {
+    transform: translateY(0px);
+    color: var(--tag-accent, #1B5E57);
+  }
+  22% {
+    transform: translateY(0px);
+    color: #7D827A;
+  }
+}
+
+.nav-tag-item {
+  display: inline-block;
+  transform-origin: center bottom;
+  animation: nav-tag-hop 7.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms ease;
+}
+
+.group:hover .nav-tag-item {
+  color: var(--tag-accent, #1B5E57);
+}
+
 /* Closed-loop chibi micro-animations */
 @keyframes chibi-seq-fold {
   0% {
@@ -328,6 +363,39 @@ input[type="range"].temp-slider::-moz-range-thumb {
   }
 }
 
+@keyframes chibi-coot-rock {
+  0%, 100% {
+    transform: scaleX(0.88) skewY(4.5deg) rotate(-2deg);
+  }
+  25% {
+    transform: scaleX(1) skewY(0deg) rotate(0deg);
+  }
+  50% {
+    transform: scaleX(0.88) skewY(-4.5deg) rotate(2deg);
+  }
+  75% {
+    transform: scaleX(1) skewY(0deg) rotate(0deg);
+  }
+}
+
+@keyframes chibi-coot-parallax-front {
+  0%, 100% {
+    transform: translateX(-2px);
+  }
+  50% {
+    transform: translateX(2px);
+  }
+}
+
+@keyframes chibi-coot-parallax-back {
+  0%, 100% {
+    transform: translateX(1.8px);
+  }
+  50% {
+    transform: translateX(-1.8px);
+  }
+}
+
 @keyframes chibi-rotamer-alt {
   0%, 38%, 100% {
     opacity: 0.92;
@@ -418,6 +486,20 @@ input[type="range"].temp-slider::-moz-range-thumb {
   animation: chibi-well-glow 5.2s ease-in-out infinite;
 }
 
+.chibi-coot-rock {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chibi-coot-rock 6.4s ease-in-out infinite;
+}
+
+.chibi-coot-parallax-front {
+  animation: chibi-coot-parallax-front 6.4s ease-in-out infinite;
+}
+
+.chibi-coot-parallax-back {
+  animation: chibi-coot-parallax-back 6.4s ease-in-out infinite;
+}
+
 .chibi-ed-mesh {
   transform-box: fill-box;
   transform-origin: center;
@@ -457,11 +539,15 @@ input[type="range"].temp-slider::-moz-range-thumb {
   .chibi-bot-eye,
   .chibi-drop,
   .chibi-well-fill,
+  .chibi-coot-rock,
+  .chibi-coot-parallax-front,
+  .chibi-coot-parallax-back,
   .chibi-ed-mesh,
   .chibi-coot-green,
   .chibi-coot-red,
   .chibi-rotamer-b,
-  .hero-shimmer {
+  .hero-shimmer,
+  .nav-tag-item {
     animation: none;
   }
   .hero-shimmer {

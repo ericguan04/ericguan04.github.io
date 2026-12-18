@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { FIGURE_CAPTIONS } from '../data/profile'
 import { renderInlineText } from '../utils/richText'
+import { CryoRtBackdrop } from './FigureBackdrop'
+import { FigureShell } from './FigureShell'
 
 interface Vec3 {
   x: number
@@ -599,150 +601,144 @@ export const ProteinEnsembleCanvas: React.FC = () => {
         ? 'RT DYNAMIC ENSEMBLE'
         : 'TRANSITION REGIME'
 
+  const accentColor =
+    temperature <= 160
+      ? '#2B5B84'
+      : temperature >= 250
+        ? '#B85636'
+        : '#1B5E57'
+
   return (
-    <figure className="relative flex flex-col rounded-xl border border-[#E5DFD3] bg-[#F6F3EC]/85 shadow-[0_12px_36px_-20px_rgba(24,26,24,0.16)] overflow-hidden">
-      {/* Editorial Plate Header */}
-      <div className="flex items-center justify-between border-b border-[#E5DFD3] px-4 py-2.5 text-[11px] font-mono tracking-wide text-[#525750]">
-        <span className="flex items-center gap-2">
-          <span
-            className="inline-block h-2 w-2 rounded-full transition-colors duration-300"
-            style={{
-              backgroundColor:
-                temperature <= 160
-                  ? '#2B5B84'
-                  : temperature >= 250
-                    ? '#B85636'
-                    : '#1B5E57',
-            }}
-          />
-          FIG. 01 · {stateLabel}
-        </span>
+    <FigureShell
+      figureNumber="FIG. 01"
+      statusLabel={stateLabel}
+      accentColor={accentColor}
+      isInteracting={isDragging}
+      headerRight={
         <span className="text-[#7D827A] select-none hidden sm:inline">
           DRAG TO ORBIT
         </span>
-      </div>
+      }
+      viewport={
+        <div
+          ref={containerRef}
+          className="relative h-[285px] sm:h-[310px] w-full overflow-hidden select-none"
+        >
+          <CryoRtBackdrop temperature={temperature} />
 
-      {/* Interactive 3D Canvas Viewport */}
-      <div
-        ref={containerRef}
-        className="relative h-[285px] sm:h-[310px] w-full paper-grid select-none"
-      >
-        <canvas
-          ref={canvasRef}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
-          aria-label="Interactive 3D visualization of protein conformational flexibility transitioning between cryogenic 100 K and room temperature 298 K"
-          className={`h-full w-full touch-none ${
-            isDragging ? 'cursor-grabbing' : 'cursor-grab'
-          }`}
-        />
+          <canvas
+            ref={canvasRef}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            aria-label="Interactive 3D visualization of protein conformational flexibility transitioning between cryogenic 100 K and room temperature 298 K"
+            className={`relative z-10 h-full w-full touch-none ${
+              isDragging ? 'cursor-grabbing' : 'cursor-grab'
+            }`}
+          />
 
-        {/* Corner registration marks */}
-        <span className="pointer-events-none absolute top-3 left-3 h-2.5 w-2.5 border-t border-l border-[#C9C1B2]" />
-        <span className="pointer-events-none absolute top-3 right-3 h-2.5 w-2.5 border-t border-r border-[#C9C1B2]" />
-        <span className="pointer-events-none absolute bottom-3 left-3 h-2.5 w-2.5 border-b border-l border-[#C9C1B2]" />
-        <span className="pointer-events-none absolute bottom-3 right-3 h-2.5 w-2.5 border-b border-r border-[#C9C1B2]" />
+          {/* Corner registration marks */}
+          <span className="pointer-events-none absolute top-3 left-3 z-20 h-2.5 w-2.5 border-t border-l border-[#C9C1B2]" />
+          <span className="pointer-events-none absolute top-3 right-3 z-20 h-2.5 w-2.5 border-t border-r border-[#C9C1B2]" />
+          <span className="pointer-events-none absolute bottom-3 left-3 z-20 h-2.5 w-2.5 border-b border-l border-[#C9C1B2]" />
+          <span className="pointer-events-none absolute bottom-3 right-3 z-20 h-2.5 w-2.5 border-b border-r border-[#C9C1B2]" />
 
-        {/* Subtle legend pinned neatly in bottom bar */}
-        <div className="pointer-events-none absolute bottom-2.5 left-4 flex items-center gap-3.5 text-[10px] font-mono text-[#7D827A]">
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-[2px] w-3 bg-[#1B5E57]" />
-            Backbone
-          </span>
-          <span
-            className="flex items-center gap-1.5 transition-opacity duration-300"
-            style={{ opacity: Math.max(0.28, norm) }}
-          >
-            <span className="inline-block h-[1px] w-3 border-t border-dashed border-[#B85636]" />
-            Alt. rotamers &amp; allostery
-          </span>
-        </div>
-      </div>
-
-      {/* Controls & Telemetry Tray */}
-      <div className="border-t border-[#E5DFD3] bg-[#FAF8F4] px-4 py-3.5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-md border border-[#E5DFD3] bg-[#F3EFE7] p-0.5 text-[11px] font-mono">
-            <button
-              type="button"
-              onClick={() => setTemperature(100)}
-              className={`rounded px-2.5 py-1 transition-all cursor-pointer ${
-                temperature <= 125
-                  ? 'bg-[#2B5B84] text-[#FAF8F4] shadow-xs'
-                  : 'text-[#525750] hover:text-[#181A18]'
-              }`}
+          {/* Subtle legend pinned neatly in bottom bar */}
+          <div className="pointer-events-none absolute bottom-2.5 left-4 z-20 flex items-center gap-3.5 text-[10px] font-mono text-[#7D827A]">
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-[2px] w-3 bg-[#1B5E57]" />
+              Backbone
+            </span>
+            <span
+              className="flex items-center gap-1.5 transition-opacity duration-300"
+              style={{ opacity: Math.max(0.28, norm) }}
             >
-              100 K · Cryo
-            </button>
-            <button
-              type="button"
-              onClick={() => setTemperature(298)}
-              className={`rounded px-2.5 py-1 transition-all cursor-pointer ${
-                temperature >= 275
-                  ? 'bg-[#B85636] text-[#FAF8F4] shadow-xs'
-                  : 'text-[#525750] hover:text-[#181A18]'
-              }`}
-            >
-              298 K · RT
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2.5 flex-1 min-w-[130px] max-w-[210px]">
-            <input
-              type="range"
-              min={100}
-              max={298}
-              step={1}
-              value={temperature}
-              onChange={(e) => setTemperature(Number(e.target.value))}
-              aria-label="Simulation temperature in Kelvin"
-              className="temp-slider w-full"
-              style={{
-                background:
-                  'linear-gradient(90deg, #2B5B84 0%, #1B5E57 50%, #B85636 100%)',
-              }}
-            />
-            <span className="font-mono text-xs font-medium text-[#181A18] w-12 text-right tabular-nums">
-              {temperature} K
+              <span className="inline-block h-[1px] w-3 border-t border-dashed border-[#B85636]" />
+              Alt. rotamers &amp; allostery
             </span>
           </div>
         </div>
+      }
+      controls={
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex rounded-md border border-[#E5DFD3] bg-[#F3EFE7] p-0.5 text-[11px] font-mono">
+              <button
+                type="button"
+                onClick={() => setTemperature(100)}
+                className={`rounded px-2.5 py-1 transition-all cursor-pointer ${
+                  temperature <= 125
+                    ? 'bg-[#2B5B84] text-[#FAF8F4] shadow-xs'
+                    : 'text-[#525750] hover:text-[#181A18]'
+                }`}
+              >
+                100 K · Cryo
+              </button>
+              <button
+                type="button"
+                onClick={() => setTemperature(298)}
+                className={`rounded px-2.5 py-1 transition-all cursor-pointer ${
+                  temperature >= 275
+                    ? 'bg-[#B85636] text-[#FAF8F4] shadow-xs'
+                    : 'text-[#525750] hover:text-[#181A18]'
+                }`}
+              >
+                298 K · RT
+              </button>
+            </div>
 
-        {/* Telemetry Readout */}
-        <div className="grid grid-cols-3 gap-2 border-t border-[#ECE7DC] pt-2.5 text-[10px] font-mono">
-          <div>
-            <div className="text-[#7D827A]">⟨B-FACTOR⟩</div>
-            <div className="text-[#181A18] font-medium tabular-nums">
-              {bFactor} Å²
+            <div className="flex items-center gap-2.5 flex-1 min-w-[130px] max-w-[210px]">
+              <input
+                type="range"
+                min={100}
+                max={298}
+                step={1}
+                value={temperature}
+                onChange={(e) => setTemperature(Number(e.target.value))}
+                aria-label="Simulation temperature in Kelvin"
+                className="temp-slider w-full"
+                style={{
+                  background:
+                    'linear-gradient(90deg, #2B5B84 0%, #1B5E57 50%, #B85636 100%)',
+                }}
+              />
+              <span className="font-mono text-xs font-medium text-[#181A18] w-12 text-right tabular-nums">
+                {temperature} K
+              </span>
             </div>
           </div>
-          <div>
-            <div className="text-[#7D827A]">STATES / RES</div>
-            <div className="text-[#181A18] font-medium tabular-nums">
-              {altConformers}×
-            </div>
-          </div>
-          <div>
-            <div className="text-[#7D827A]">ALLOSTERY</div>
-            <div
-              className="font-medium transition-colors duration-300"
-              style={{
-                color:
-                  norm > 0.5 ? '#B85636' : norm > 0.2 ? '#1B5E57' : '#2B5B84',
-              }}
-            >
-              {norm > 0.55 ? 'COUPLED' : norm > 0.2 ? 'PARTIAL' : 'FROZEN'}
-            </div>
-          </div>
-        </div>
-      </div>
 
-      {/* Caption */}
-      <figcaption className="border-t border-[#E5DFD3] bg-[#F3EFE7]/60 px-4 py-2 text-[11px] leading-relaxed text-[#525750]">
-        {renderInlineText(FIGURE_CAPTIONS.cryoRt)}
-      </figcaption>
-    </figure>
+          {/* Telemetry Readout */}
+          <div className="grid grid-cols-3 gap-2 border-t border-[#ECE7DC] pt-2.5 text-[10px] font-mono">
+            <div>
+              <div className="text-[#7D827A]">⟨B-FACTOR⟩</div>
+              <div className="text-[#181A18] font-medium tabular-nums">
+                {bFactor} Å²
+              </div>
+            </div>
+            <div>
+              <div className="text-[#7D827A]">STATES / RES</div>
+              <div className="text-[#181A18] font-medium tabular-nums">
+                {altConformers}×
+              </div>
+            </div>
+            <div>
+              <div className="text-[#7D827A]">ALLOSTERY</div>
+              <div
+                className="font-medium transition-colors duration-300"
+                style={{
+                  color:
+                    norm > 0.5 ? '#B85636' : norm > 0.2 ? '#1B5E57' : '#2B5B84',
+                }}
+              >
+                {norm > 0.55 ? 'COUPLED' : norm > 0.2 ? 'PARTIAL' : 'FROZEN'}
+              </div>
+            </div>
+          </div>
+        </>
+      }
+      caption={renderInlineText(FIGURE_CAPTIONS.cryoRt)}
+    />
   )
 }

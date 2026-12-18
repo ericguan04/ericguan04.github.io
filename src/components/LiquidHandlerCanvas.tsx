@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Pause, Play, RotateCcw } from 'lucide-react'
 import { FIGURE_CAPTIONS } from '../data/profile'
 import { renderInlineText } from '../utils/richText'
+import { LiquidHandlerBackdrop } from './FigureBackdrop'
+import { FigureShell } from './FigureShell'
 
 type ProtocolStage = 'equilibrate' | 'bind' | 'wash' | 'elute'
 type HeadMode = '8ch' | '96ch'
@@ -1747,17 +1749,12 @@ export const LiquidHandlerCanvas: React.FC = () => {
             : `await lh.dispense(init_beads["A${colNum}:H${colNum}"], vols=200, flow_rates=${flowRate})`
 
   return (
-    <figure className="relative flex flex-col rounded-xl border border-[#E5DFD3] bg-[#F6F3EC]/85 shadow-[0_12px_36px_-20px_rgba(24,26,24,0.14)] overflow-hidden">
-      {/* Editorial Plate Header with 8-ch / 96-well mode toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DFD3] px-4 py-2 text-[11px] font-mono tracking-wide text-[#525750]">
-        <span className="flex items-center gap-2">
-          <span
-            className="inline-block h-2 w-2 rounded-full transition-colors duration-300"
-            style={{ backgroundColor: regimeColor }}
-          />
-          FIG. 03 · STARLET · Ni-MAG
-        </span>
-
+    <FigureShell
+      figureNumber="FIG. 03"
+      statusLabel="STARLET · Ni-MAG"
+      accentColor={flowRate > 52 ? '#B85636' : STAGE_MAP[stage].hex}
+      isInteracting={hoveredCol !== null}
+      headerRight={
         <div className="inline-flex rounded border border-[#E5DFD3] bg-[#FAF8F4] p-0.5 text-[10px]">
           <button
             type="button"
@@ -1782,154 +1779,156 @@ export const LiquidHandlerCanvas: React.FC = () => {
             96-well
           </button>
         </div>
-      </div>
-
-      {/* Isometric 2.5D Deck Canvas Viewport */}
-      <div
-        ref={containerRef}
-        className="relative h-[285px] sm:h-[310px] w-full paper-grid select-none"
-      >
-        <canvas
-          ref={canvasRef}
-          onPointerMove={handlePointerMove}
-          onPointerLeave={handlePointerLeave}
-          onClick={handleClick}
-          aria-label="Interactive isometric visualization of a Hamilton Microlab STARlet liquid-handling robot executing 8-channel and 96-well Ni-MAG magnetic bead purification of mKate protein using PyLabRobot"
-          className={`h-full w-full ${
-            hoveredCol !== null ? 'cursor-pointer' : 'cursor-default'
-          }`}
-        />
-
-        {/* Corner registration marks */}
-        <span className="pointer-events-none absolute top-3 left-3 h-2.5 w-2.5 border-t border-l border-[#C9C1B2]" />
-        <span className="pointer-events-none absolute top-3 right-3 h-2.5 w-2.5 border-t border-r border-[#C9C1B2]" />
-        <span className="pointer-events-none absolute bottom-3 left-3 h-2.5 w-2.5 border-b border-l border-[#C9C1B2]" />
-        <span className="pointer-events-none absolute bottom-3 right-3 h-2.5 w-2.5 border-b border-r border-[#C9C1B2]" />
-
-        {/* Subtle live PyLabRobot callout: equal 6px offset right of & above the bottom-left L-corner */}
-        <div className="pointer-events-none absolute bottom-[19px] left-[19px] right-[19px] flex items-center justify-between gap-2 text-[10px] font-mono text-[#7D827A]">
-          <code className="truncate rounded border border-[#E5DFD3] bg-[#FAF8F4]/92 px-2 py-0.5 text-[#3F443E]">
-            {plrSnippet}
-          </code>
-          {hoveredCol !== null && headMode === '8ch' && (
-            <span className="hidden sm:inline shrink-0 rounded bg-[#1B5E57] px-2 py-0.5 text-[#FAF8F4]">
-              COL {hoveredCol + 1} · A–H
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Controls & Telemetry Tray */}
-      <div className="border-t border-[#E5DFD3] bg-[#FAF8F4] px-4 py-3.5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* Exact 4 Protocol Stage Pills */}
-          <div className="inline-flex flex-wrap rounded-md border border-[#E5DFD3] bg-[#F3EFE7] p-0.5 text-[11px] font-mono">
-            {STAGES.map((st) => {
-              const active = stage === st.id
-              return (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => setStage(st.id)}
-                  className={`rounded px-2 py-1 transition-all cursor-pointer ${
-                    active
-                      ? 'text-[#FAF8F4] shadow-xs'
-                      : 'text-[#525750] hover:text-[#181A18]'
-                  }`}
-                  style={active ? { backgroundColor: st.hex } : undefined}
-                >
-                  {st.shortLabel}
-                </button>
-              )
-            })}
-          </div>
-
-          {/* Play / Pause & Reset */}
-          <div className="inline-flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setIsPlaying((p) => !p)}
-              aria-label={isPlaying ? 'Pause automated sweep' : 'Resume automated sweep'}
-              className="inline-flex items-center gap-1 rounded-md border border-[#E5DFD3] bg-[#F3EFE7] px-2 py-1 font-mono text-[11px] text-[#3F443E] hover:border-[#1B5E57] hover:text-[#1B5E57] transition-colors cursor-pointer"
-            >
-              {isPlaying ? (
-                <>
-                  <Pause className="h-3 w-3" />
-                  <span>Pause</span>
-                </>
-              ) : (
-                <>
-                  <Play className="h-3 w-3" />
-                  <span>Run</span>
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={handleResetDeck}
-              aria-label="Reset 96-well plate and beads"
-              title="Reset plate & beads"
-              className="inline-flex items-center justify-center rounded-md border border-[#E5DFD3] bg-[#F3EFE7] p-1.5 text-[#525750] hover:border-[#181A18] hover:text-[#181A18] transition-colors cursor-pointer"
-            >
-              <RotateCcw className="h-3 w-3" />
-            </button>
-          </div>
-        </div>
-
-        {/* Calibrated Flow Rate Sweep Slider */}
-        <div className="flex items-center gap-2.5">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-[#7D827A] shrink-0">
-            Flow Rate
-          </span>
-          <input
-            type="range"
-            min={15}
-            max={80}
-            step={5}
-            value={flowRate}
-            onChange={(e) => setFlowRate(Number(e.target.value))}
-            aria-label="Pipette aspiration flow rate in microliters per second"
-            className="temp-slider w-full"
-            style={{
-              background:
-                'linear-gradient(90deg, #1B5E57 0%, #1B5E57 30%, #2B5B84 58%, #B85636 100%)',
-            }}
+      }
+      viewport={
+        <div
+          ref={containerRef}
+          className="relative h-[285px] sm:h-[310px] w-full overflow-hidden select-none"
+        >
+          <LiquidHandlerBackdrop
+            stageHex={STAGE_MAP[stage].hex}
+            flowWarning={flowRate > 52}
+            headMode={headMode}
           />
-          <span className="font-mono text-xs font-medium text-[#181A18] w-[58px] text-right tabular-nums shrink-0">
-            {flowRate} µL/s
-          </span>
-        </div>
 
-        {/* Live Telemetry Strip */}
-        <div className="grid grid-cols-3 gap-2 border-t border-[#ECE7DC] pt-2.5 text-[10px] font-mono">
-          <div>
-            <div className="text-[#7D827A]">MIX SPEED</div>
-            <div className="text-[#181A18] font-medium tabular-nums">
-              {mixSpeed} · {headMode === '96ch' ? '96-WELL' : `COL ${String(colNum).padStart(2, '0')}`}
-            </div>
-          </div>
-          <div>
-            <div className="text-[#7D827A]">mKate FLUOR.</div>
-            <div className="text-[#181A18] font-medium tabular-nums">
-              {fluorLabel}
-            </div>
-          </div>
-          <div>
-            <div className="text-[#7D827A]">BEAD RETENTION</div>
-            <div
-              className="font-medium transition-colors duration-200"
-              style={{ color: regimeColor }}
-            >
-              {regime}
-            </div>
+          <canvas
+            ref={canvasRef}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={handlePointerLeave}
+            onClick={handleClick}
+            aria-label="Interactive isometric visualization of a Hamilton Microlab STARlet liquid-handling robot executing 8-channel and 96-well Ni-MAG magnetic bead purification of mKate protein using PyLabRobot"
+            className={`relative z-10 h-full w-full ${
+              hoveredCol !== null ? 'cursor-pointer' : 'cursor-default'
+            }`}
+          />
+
+          {/* Corner registration marks */}
+          <span className="pointer-events-none absolute top-3 left-3 z-20 h-2.5 w-2.5 border-t border-l border-[#C9C1B2]" />
+          <span className="pointer-events-none absolute top-3 right-3 z-20 h-2.5 w-2.5 border-t border-r border-[#C9C1B2]" />
+          <span className="pointer-events-none absolute bottom-3 left-3 z-20 h-2.5 w-2.5 border-b border-l border-[#C9C1B2]" />
+          <span className="pointer-events-none absolute bottom-3 right-3 z-20 h-2.5 w-2.5 border-b border-r border-[#C9C1B2]" />
+
+          {/* Subtle live PyLabRobot callout: equal 6px offset right of & above the bottom-left L-corner */}
+          <div className="pointer-events-none absolute bottom-[19px] left-[19px] right-[19px] z-20 flex items-center justify-between gap-2 text-[10px] font-mono text-[#7D827A]">
+            <code className="truncate rounded border border-[#E5DFD3] bg-[#FAF8F4]/92 px-2 py-0.5 text-[#3F443E]">
+              {plrSnippet}
+            </code>
+            {hoveredCol !== null && headMode === '8ch' && (
+              <span className="hidden sm:inline shrink-0 rounded bg-[#1B5E57] px-2 py-0.5 text-[#FAF8F4]">
+                COL {hoveredCol + 1} · A–H
+              </span>
+            )}
           </div>
         </div>
-      </div>
+      }
+      controls={
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Exact 4 Protocol Stage Pills */}
+            <div className="inline-flex flex-wrap rounded-md border border-[#E5DFD3] bg-[#F3EFE7] p-0.5 text-[11px] font-mono">
+              {STAGES.map((st) => {
+                const active = stage === st.id
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setStage(st.id)}
+                    className={`rounded px-2 py-1 transition-all cursor-pointer ${
+                      active
+                        ? 'text-[#FAF8F4] shadow-xs'
+                        : 'text-[#525750] hover:text-[#181A18]'
+                    }`}
+                    style={active ? { backgroundColor: st.hex } : undefined}
+                  >
+                    {st.shortLabel}
+                  </button>
+                )
+              })}
+            </div>
 
-      {/* Caption */}
-      <figcaption className="border-t border-[#E5DFD3] bg-[#F3EFE7]/60 px-4 py-2 text-[11px] leading-relaxed text-[#525750]">
-        {renderInlineText(FIGURE_CAPTIONS.liquidHandler)}
-      </figcaption>
-    </figure>
+            {/* Play / Pause & Reset */}
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setIsPlaying((p) => !p)}
+                aria-label={isPlaying ? 'Pause automated sweep' : 'Resume automated sweep'}
+                className="inline-flex items-center gap-1 rounded-md border border-[#E5DFD3] bg-[#F3EFE7] px-2 py-1 font-mono text-[11px] text-[#3F443E] hover:border-[#1B5E57] hover:text-[#1B5E57] transition-colors cursor-pointer"
+              >
+                {isPlaying ? (
+                  <>
+                    <Pause className="h-3 w-3" />
+                    <span>Pause</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-3 w-3" />
+                    <span>Run</span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleResetDeck}
+                aria-label="Reset 96-well plate and beads"
+                title="Reset plate & beads"
+                className="inline-flex items-center justify-center rounded-md border border-[#E5DFD3] bg-[#F3EFE7] p-1.5 text-[#525750] hover:border-[#181A18] hover:text-[#181A18] transition-colors cursor-pointer"
+              >
+                <RotateCcw className="h-3 w-3" />
+              </button>
+            </div>
+          </div>
+
+          {/* Calibrated Flow Rate Sweep Slider */}
+          <div className="flex items-center gap-2.5">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#7D827A] shrink-0">
+              Flow Rate
+            </span>
+            <input
+              type="range"
+              min={15}
+              max={80}
+              step={5}
+              value={flowRate}
+              onChange={(e) => setFlowRate(Number(e.target.value))}
+              aria-label="Pipette aspiration flow rate in microliters per second"
+              className="temp-slider w-full"
+              style={{
+                background:
+                  'linear-gradient(90deg, #1B5E57 0%, #1B5E57 30%, #2B5B84 58%, #B85636 100%)',
+              }}
+            />
+            <span className="font-mono text-xs font-medium text-[#181A18] w-[58px] text-right tabular-nums shrink-0">
+              {flowRate} µL/s
+            </span>
+          </div>
+
+          {/* Live Telemetry Strip */}
+          <div className="grid grid-cols-3 gap-2 border-t border-[#ECE7DC] pt-2.5 text-[10px] font-mono">
+            <div>
+              <div className="text-[#7D827A]">MIX SPEED</div>
+              <div className="text-[#181A18] font-medium tabular-nums">
+                {mixSpeed} · {headMode === '96ch' ? '96-WELL' : `COL ${String(colNum).padStart(2, '0')}`}
+              </div>
+            </div>
+            <div>
+              <div className="text-[#7D827A]">mKate FLUOR.</div>
+              <div className="text-[#181A18] font-medium tabular-nums">
+                {fluorLabel}
+              </div>
+            </div>
+            <div>
+              <div className="text-[#7D827A]">BEAD RETENTION</div>
+              <div
+                className="font-medium transition-colors duration-200"
+                style={{ color: regimeColor }}
+              >
+                {regime}
+              </div>
+            </div>
+          </div>
+        </>
+      }
+      caption={renderInlineText(FIGURE_CAPTIONS.liquidHandler)}
+    />
   )
 }

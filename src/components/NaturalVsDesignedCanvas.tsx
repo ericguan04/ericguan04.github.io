@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { FIGURE_CAPTIONS } from '../data/profile'
 import { renderInlineText } from '../utils/richText'
+import { NaturalVsDesignedBackdrop } from './FigureBackdrop'
+import { FigureShell } from './FigureShell'
 
 type CompareMode = 'natural' | 'denovo' | 'overlay'
 
@@ -479,127 +481,121 @@ export const NaturalVsDesignedCanvas: React.FC = () => {
           }
 
   return (
-    <figure className="relative flex flex-col rounded-xl border border-[#E5DFD3] bg-[#F6F3EC]/85 shadow-[0_12px_36px_-20px_rgba(24,26,24,0.14)] overflow-hidden">
-      {/* Editorial Plate Header */}
-      <div className="flex items-center justify-between border-b border-[#E5DFD3] px-4 py-2.5 text-[11px] font-mono tracking-wide text-[#525750]">
-        <span className="flex items-center gap-2">
-          <span
-            className="inline-block h-2 w-2 rounded-full transition-colors duration-300"
-            style={{ backgroundColor: telemetry.color }}
-          />
-          FIG. 02 · {telemetry.status}
-        </span>
+    <FigureShell
+      figureNumber="FIG. 02"
+      statusLabel={telemetry.status}
+      accentColor={telemetry.color}
+      isInteracting={hoveredNodeId !== null}
+      headerRight={
         <span className="text-[#7D827A] select-none hidden sm:inline">
           HOVER RESIDUES
         </span>
-      </div>
+      }
+      viewport={
+        <div
+          ref={containerRef}
+          className="relative h-[285px] sm:h-[310px] w-full overflow-hidden select-none"
+        >
+          <NaturalVsDesignedBackdrop mode={mode} />
 
-      {/* Interactive Network & Multiconformer Viewport */}
-      <div
-        ref={containerRef}
-        className="relative h-[285px] sm:h-[310px] w-full paper-grid select-none"
-      >
-        <canvas
-          ref={canvasRef}
-          onPointerMove={handlePointerMove}
-          onPointerLeave={handlePointerLeave}
-          aria-label="Interactive comparison of rotamer flexibility and allosteric coupling networks in structurally matched natural versus de novo designed proteins"
-          className={`h-full w-full ${
-            hoveredNodeId !== null ? 'cursor-pointer' : 'cursor-default'
-          }`}
-        />
+          <canvas
+            ref={canvasRef}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={handlePointerLeave}
+            aria-label="Interactive comparison of rotamer flexibility and allosteric coupling networks in structurally matched natural versus de novo designed proteins"
+            className={`relative z-10 h-full w-full ${
+              hoveredNodeId !== null ? 'cursor-pointer' : 'cursor-default'
+            }`}
+          />
 
-        {/* Corner registration marks */}
-        <span className="pointer-events-none absolute top-3 left-3 h-2.5 w-2.5 border-t border-l border-[#C9C1B2]" />
-        <span className="pointer-events-none absolute top-3 right-3 h-2.5 w-2.5 border-t border-r border-[#C9C1B2]" />
-        <span className="pointer-events-none absolute bottom-3 left-3 h-2.5 w-2.5 border-b border-l border-[#C9C1B2]" />
-        <span className="pointer-events-none absolute bottom-3 right-3 h-2.5 w-2.5 border-b border-r border-[#C9C1B2]" />
+          {/* Corner registration marks */}
+          <span className="pointer-events-none absolute top-3 left-3 z-20 h-2.5 w-2.5 border-t border-l border-[#C9C1B2]" />
+          <span className="pointer-events-none absolute top-3 right-3 z-20 h-2.5 w-2.5 border-t border-r border-[#C9C1B2]" />
+          <span className="pointer-events-none absolute bottom-3 left-3 z-20 h-2.5 w-2.5 border-b border-l border-[#C9C1B2]" />
+          <span className="pointer-events-none absolute bottom-3 right-3 z-20 h-2.5 w-2.5 border-b border-r border-[#C9C1B2]" />
 
-        {/* Subtle legend */}
-        <div className="pointer-events-none absolute bottom-2.5 left-4 flex flex-wrap items-center gap-3 text-[10px] font-mono text-[#7D827A]">
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-2 w-2 rounded-full border-[1.5px] border-[#1B5E57] bg-[#FAF8F4]" />
-            Natural coupled
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-2 w-2 rounded-full border-[1.5px] border-[#2B5B84] bg-[#FAF8F4]" />
-            De novo scattered
-          </span>
+          {/* Subtle legend */}
+          <div className="pointer-events-none absolute bottom-2.5 left-4 z-20 flex flex-wrap items-center gap-3 text-[10px] font-mono text-[#7D827A]">
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-2 w-2 rounded-full border-[1.5px] border-[#1B5E57] bg-[#FAF8F4]" />
+              Natural coupled
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-2 w-2 rounded-full border-[1.5px] border-[#2B5B84] bg-[#FAF8F4]" />
+              De novo scattered
+            </span>
+          </div>
         </div>
-      </div>
+      }
+      controls={
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex rounded-md border border-[#E5DFD3] bg-[#F3EFE7] p-0.5 text-[11px] font-mono">
+              <button
+                type="button"
+                onClick={() => setMode('natural')}
+                className={`rounded px-2.5 py-1 transition-all cursor-pointer ${
+                  mode === 'natural'
+                    ? 'bg-[#1B5E57] text-[#FAF8F4] shadow-xs'
+                    : 'text-[#525750] hover:text-[#181A18]'
+                }`}
+              >
+                Natural
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('denovo')}
+                className={`rounded px-2.5 py-1 transition-all cursor-pointer ${
+                  mode === 'denovo'
+                    ? 'bg-[#2B5B84] text-[#FAF8F4] shadow-xs'
+                    : 'text-[#525750] hover:text-[#181A18]'
+                }`}
+              >
+                De Novo
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('overlay')}
+                className={`rounded px-2.5 py-1 transition-all cursor-pointer ${
+                  mode === 'overlay'
+                    ? 'bg-[#B85636] text-[#FAF8F4] shadow-xs'
+                    : 'text-[#525750] hover:text-[#181A18]'
+                }`}
+              >
+                Overlay
+              </button>
+            </div>
 
-      {/* Controls & Telemetry Tray */}
-      <div className="border-t border-[#E5DFD3] bg-[#FAF8F4] px-4 py-3.5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-md border border-[#E5DFD3] bg-[#F3EFE7] p-0.5 text-[11px] font-mono">
-            <button
-              type="button"
-              onClick={() => setMode('natural')}
-              className={`rounded px-2.5 py-1 transition-all cursor-pointer ${
-                mode === 'natural'
-                  ? 'bg-[#1B5E57] text-[#FAF8F4] shadow-xs'
-                  : 'text-[#525750] hover:text-[#181A18]'
-              }`}
-            >
-              Natural
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('denovo')}
-              className={`rounded px-2.5 py-1 transition-all cursor-pointer ${
-                mode === 'denovo'
-                  ? 'bg-[#2B5B84] text-[#FAF8F4] shadow-xs'
-                  : 'text-[#525750] hover:text-[#181A18]'
-              }`}
-            >
-              De Novo
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('overlay')}
-              className={`rounded px-2.5 py-1 transition-all cursor-pointer ${
-                mode === 'overlay'
-                  ? 'bg-[#B85636] text-[#FAF8F4] shadow-xs'
-                  : 'text-[#525750] hover:text-[#181A18]'
-              }`}
-            >
-              Overlay
-            </button>
+            <span className="font-mono text-[10px] text-[#7D827A]">
+              qFit + RINFAIRE · 2002–2025
+            </span>
           </div>
 
-          <span className="font-mono text-[10px] text-[#7D827A]">
-            qFit + RINFAIRE · 2002–2025
-          </span>
-        </div>
-
-        {/* Telemetry Readout */}
-        <div className="grid grid-cols-3 gap-2 border-t border-[#ECE7DC] pt-2.5 text-[10px] font-mono">
-          <div>
-            <div className="text-[#7D827A]">ROTAMER FLEX.</div>
-            <div className="text-[#181A18] font-medium">
-              {telemetry.rotamerFlex}
+          {/* Telemetry Readout */}
+          <div className="grid grid-cols-3 gap-2 border-t border-[#ECE7DC] pt-2.5 text-[10px] font-mono">
+            <div>
+              <div className="text-[#7D827A]">ROTAMER FLEX.</div>
+              <div className="text-[#181A18] font-medium">
+                {telemetry.rotamerFlex}
+              </div>
+            </div>
+            <div>
+              <div className="text-[#7D827A]">DISTRIBUTION</div>
+              <div className="text-[#181A18] font-medium">{telemetry.spatial}</div>
+            </div>
+            <div>
+              <div className="text-[#7D827A]">ALLOSTERY</div>
+              <div
+                className="font-medium transition-colors duration-300"
+                style={{ color: telemetry.color }}
+              >
+                {telemetry.network}
+              </div>
             </div>
           </div>
-          <div>
-            <div className="text-[#7D827A]">DISTRIBUTION</div>
-            <div className="text-[#181A18] font-medium">{telemetry.spatial}</div>
-          </div>
-          <div>
-            <div className="text-[#7D827A]">ALLOSTERY</div>
-            <div
-              className="font-medium transition-colors duration-300"
-              style={{ color: telemetry.color }}
-            >
-              {telemetry.network}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Caption */}
-      <figcaption className="border-t border-[#E5DFD3] bg-[#F3EFE7]/60 px-4 py-2 text-[11px] leading-relaxed text-[#525750]">
-        {renderInlineText(FIGURE_CAPTIONS.naturalVsDesigned)}
-      </figcaption>
-    </figure>
+        </>
+      }
+      caption={renderInlineText(FIGURE_CAPTIONS.naturalVsDesigned)}
+    />
   )
 }

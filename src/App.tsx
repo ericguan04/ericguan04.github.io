@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import {
   ArrowUpRight,
   FileText,
@@ -73,6 +73,12 @@ export function App() {
     Boolean(w.figureId),
   )
   const additionalWork = RESEARCH_AND_PROJECTS.filter((w) => !w.figureId)
+  const navTagParts = PROFILE.navTagline
+    .replace(/^\s*\/\s*/, '')
+    .split('·')
+    .map((part) => part.trim())
+    .filter(Boolean)
+  const navTagAccents = ['#B85636', '#2B5B84', '#1B5E57']
 
   return (
     <div className="relative min-h-screen overflow-x-clip bg-[#FAF8F4] text-[#181A18]">
@@ -90,11 +96,31 @@ export function App() {
             href="#top"
             className="group inline-flex items-baseline gap-2.5 focus:outline-none"
           >
-            <span className="font-serif text-xl tracking-tight text-[#181A18] group-hover:text-[#1B5E57] transition-colors">
+            <span className="font-serif text-[23px] sm:text-[26px] leading-none tracking-tight text-[#181A18] group-hover:text-[#1B5E57] transition-colors">
               {PROFILE.name}
             </span>
-            <span className="hidden sm:inline font-mono text-[11px] text-[#7D827A]">
-              {PROFILE.navTagline}
+            <span className="hidden sm:inline-flex items-baseline gap-1.5 font-mono text-[11px] text-[#7D827A]">
+              <span className="text-[#C2BBAE]">/</span>
+              {navTagParts.map((part, idx) => (
+                <span key={part} className="inline-flex items-baseline gap-1.5">
+                  <span
+                    className="nav-tag-item"
+                    style={
+                      {
+                        '--tag-accent': navTagAccents[idx % navTagAccents.length],
+                        animationDelay: `${idx * 2.4}s`,
+                      } as CSSProperties
+                    }
+                  >
+                    {part}
+                  </span>
+                  {idx < navTagParts.length - 1 && (
+                    <span aria-hidden="true" className="text-[#C2BBAE]">
+                      ·
+                    </span>
+                  )}
+                </span>
+              ))}
             </span>
           </a>
 

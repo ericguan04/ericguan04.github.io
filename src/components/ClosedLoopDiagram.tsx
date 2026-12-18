@@ -75,7 +75,7 @@ export const ClosedLoopDiagram: React.FC = () => {
       </div>
 
       <svg
-        viewBox="0 0 340 248"
+        viewBox="0 0 368 250"
         className="w-full h-auto"
         role="img"
         aria-label="Animated closed-loop biomolecular design diagram connecting Generative Models, Lab Automation, and Experimental Data"
@@ -115,18 +115,18 @@ export const ClosedLoopDiagram: React.FC = () => {
             <path d="M 1 2 L 8 5 L 1 8 z" fill="#2B5B84" />
           </marker>
 
-          {/* Named paths for smooth traveling signal pulses */}
+          {/* Named paths for smooth traveling signal pulses (balanced ~90-97px arcs) */}
           <path
             id="loop-path-0"
-            d="M 238 62 C 272 78, 282 112, 272 150"
+            d="M 252 62 C 284 78, 298 110, 292 150"
           />
           <path
             id="loop-path-1"
-            d="M 193 178 C 180 189, 160 189, 147 178"
+            d="M 224 180 C 204 198, 164 198, 144 180"
           />
           <path
             id="loop-path-2"
-            d="M 68 150 C 58 112, 68 78, 102 62"
+            d="M 76 150 C 70 110, 84 78, 116 62"
           />
 
           {/* Coot-style crystallographic electron density chicken-wire patterns (fine high-res mesh) */}
@@ -206,9 +206,9 @@ export const ClosedLoopDiagram: React.FC = () => {
 
         {/* Whisper-slow rotating inner calibration ring (40 exact even dashes via pathLength=360) */}
         <circle
-          cx="170"
-          cy="122"
-          r="46"
+          cx="184"
+          cy="126"
+          r="47"
           pathLength={360}
           fill="none"
           stroke="#DFD8CA"
@@ -376,8 +376,8 @@ export const ClosedLoopDiagram: React.FC = () => {
 
         {/* Center text */}
         <text
-          x="170"
-          y="118"
+          x="184"
+          y="122"
           textAnchor="middle"
           className="fill-[#525750]"
           style={{
@@ -389,8 +389,8 @@ export const ClosedLoopDiagram: React.FC = () => {
           {CLOSED_LOOP_THESIS.centerTop}
         </text>
         <text
-          x="170"
-          y="130.5"
+          x="184"
+          y="134.5"
           textAnchor="middle"
           className="fill-[#7D827A]"
           style={{
@@ -406,7 +406,7 @@ export const ClosedLoopDiagram: React.FC = () => {
             CHIBI 01: Tiny Protein Being Generated / Denoised (Top)
            ============================================================ */}
         <g
-          transform="translate(170, 20)"
+          transform="translate(184, 20)"
           opacity={activeStage === 0 ? 1 : 0.72}
           style={{ transition: 'opacity 400ms ease' }}
           className="cursor-pointer"
@@ -596,15 +596,15 @@ export const ClosedLoopDiagram: React.FC = () => {
 
         {/* Top Node: Generative Models */}
         <g
-          transform="translate(170, 58)"
+          transform="translate(184, 58)"
           className="cursor-pointer"
           onMouseEnter={() => setHoveredStage(0)}
           onMouseLeave={() => setHoveredStage(null)}
         >
           <rect
-            x="-66"
+            x="-65"
             y="-20"
-            width="132"
+            width="130"
             height="40"
             rx="9"
             fill="#2B5B84"
@@ -612,9 +612,9 @@ export const ClosedLoopDiagram: React.FC = () => {
             style={{ transition: 'opacity 400ms ease' }}
           />
           <rect
-            x="-64"
+            x="-63"
             y="-18"
-            width="128"
+            width="126"
             height="36"
             rx="7"
             fill={activeStage === 0 ? '#FFFFFF' : '#FAF8F4'}
@@ -649,15 +649,15 @@ export const ClosedLoopDiagram: React.FC = () => {
 
         {/* Bottom-Right Node: Lab Automation */}
         <g
-          transform="translate(262, 174)"
+          transform="translate(292, 174)"
           className="cursor-pointer"
           onMouseEnter={() => setHoveredStage(1)}
           onMouseLeave={() => setHoveredStage(null)}
         >
           <rect
-            x="-66"
+            x="-65"
             y="-20"
-            width="132"
+            width="130"
             height="40"
             rx="9"
             fill="#1B5E57"
@@ -665,9 +665,9 @@ export const ClosedLoopDiagram: React.FC = () => {
             style={{ transition: 'opacity 400ms ease' }}
           />
           <rect
-            x="-64"
+            x="-63"
             y="-18"
-            width="128"
+            width="126"
             height="36"
             rx="7"
             fill={activeStage === 1 ? '#FFFFFF' : '#FAF8F4'}
@@ -704,7 +704,7 @@ export const ClosedLoopDiagram: React.FC = () => {
             CHIBI 02: Tiny Chibi Lab Robot Scooting & Pipetting (Bottom-Right)
            ============================================================ */}
         <g
-          transform="translate(262, 224)"
+          transform="translate(292, 224)"
           opacity={activeStage === 1 ? 1 : 0.74}
           style={{ transition: 'opacity 400ms ease' }}
           className="cursor-pointer"
@@ -863,15 +863,15 @@ export const ClosedLoopDiagram: React.FC = () => {
 
         {/* Bottom-Left Node: Experimental Data */}
         <g
-          transform="translate(78, 174)"
+          transform="translate(76, 174)"
           className="cursor-pointer"
           onMouseEnter={() => setHoveredStage(2)}
           onMouseLeave={() => setHoveredStage(null)}
         >
           <rect
-            x="-66"
+            x="-65"
             y="-20"
-            width="132"
+            width="130"
             height="40"
             rx="9"
             fill="#B85636"
@@ -879,9 +879,9 @@ export const ClosedLoopDiagram: React.FC = () => {
             style={{ transition: 'opacity 400ms ease' }}
           />
           <rect
-            x="-64"
+            x="-63"
             y="-18"
-            width="128"
+            width="126"
             height="36"
             rx="7"
             fill={activeStage === 2 ? '#FFFFFF' : '#FAF8F4'}
@@ -918,7 +918,7 @@ export const ClosedLoopDiagram: React.FC = () => {
             CHIBI 03: Mini Coot Electron Density & Protein Sticks (Bottom-Left)
            ============================================================ */}
         <g
-          transform="translate(78, 221)"
+          transform="translate(76, 222)"
           opacity={activeStage === 2 ? 1 : 0.78}
           style={{ transition: 'opacity 400ms ease' }}
           className="cursor-pointer"
@@ -936,7 +936,8 @@ export const ClosedLoopDiagram: React.FC = () => {
           />
 
           <g transform="scale(0.76, 0.78)">
-            {/* 1) High-res Blue 2Fo-Fc chicken-wire isosurface tightly hugging every bond + open ring center */}
+            <g className="chibi-coot-rock">
+              {/* 1) High-res Blue 2Fo-Fc chicken-wire isosurface tightly hugging every bond + open ring center */}
             <g className="chibi-ed-mesh">
               {/* Crisp outer isosurface contour rim derived directly from the stick geometry */}
               <g
@@ -990,46 +991,50 @@ export const ClosedLoopDiagram: React.FC = () => {
               />
             </g>
 
-            {/* 2) Green +Fo-Fc positive difference-density chicken-wire snugly wrapping alternate conformer B */}
-            <g className="chibi-coot-green">
-              <path
-                d="M 29 -7.2 C 30.5 -10.5, 35.8 -10.8, 39.8 -7.8 C 43 -5.4, 42.5 -1.4, 38.2 -1.2 C 34.4 -1, 31.2 -2.6, 29.4 -4.5 C 28.5 -5.4, 28.4 -6.3, 29 -7.2 Z"
-                fill="#1E8A5B"
-                fillOpacity="0.08"
-              />
-              <path
-                d="M 29 -7.2 C 30.5 -10.5, 35.8 -10.8, 39.8 -7.8 C 43 -5.4, 42.5 -1.4, 38.2 -1.2 C 34.4 -1, 31.2 -2.6, 29.4 -4.5 C 28.5 -5.4, 28.4 -6.3, 29 -7.2 Z"
-                fill="url(#coot-mesh-green)"
-                stroke="#1E8A5B"
-                strokeWidth="0.9"
-                strokeOpacity="0.86"
-              />
-            </g>
+              {/* 2) Green +Fo-Fc positive difference-density chicken-wire snugly wrapping alternate conformer B (subtle foreground parallax) */}
+              <g className="chibi-coot-parallax-front">
+                <g className="chibi-coot-green">
+                  <path
+                    d="M 29 -7.2 C 30.5 -10.5, 35.8 -10.8, 39.8 -7.8 C 43 -5.4, 42.5 -1.4, 38.2 -1.2 C 34.4 -1, 31.2 -2.6, 29.4 -4.5 C 28.5 -5.4, 28.4 -6.3, 29 -7.2 Z"
+                    fill="#1E8A5B"
+                    fillOpacity="0.08"
+                  />
+                  <path
+                    d="M 29 -7.2 C 30.5 -10.5, 35.8 -10.8, 39.8 -7.8 C 43 -5.4, 42.5 -1.4, 38.2 -1.2 C 34.4 -1, 31.2 -2.6, 29.4 -4.5 C 28.5 -5.4, 28.4 -6.3, 29 -7.2 Z"
+                    fill="url(#coot-mesh-green)"
+                    stroke="#1E8A5B"
+                    strokeWidth="0.9"
+                    strokeOpacity="0.86"
+                  />
+                </g>
+              </g>
 
-            {/* 3) Red -Fo-Fc negative difference-density chicken-wire pockets */}
-            <g className="chibi-coot-red">
-              {/* Compact negative difference lobe near shifted residue */}
-              <path
-                d="M 10.5 -9.5 C 11.4 -12.6, 16.4 -13, 18.4 -10.2 C 19.6 -8.4, 17.4 -5.4, 13.8 -5.8 C 11.4 -6.1, 9.9 -7.8, 10.5 -9.5 Z"
-                fill="#C24432"
-                fillOpacity="0.08"
-              />
-              <path
-                d="M 10.5 -9.5 C 11.4 -12.6, 16.4 -13, 18.4 -10.2 C 19.6 -8.4, 17.4 -5.4, 13.8 -5.8 C 11.4 -6.1, 9.9 -7.8, 10.5 -9.5 Z"
-                fill="url(#coot-mesh-red)"
-                stroke="#C24432"
-                strokeWidth="0.88"
-                strokeOpacity="0.86"
-              />
-              {/* Tiny companion negative difference pocket on left */}
-              <path
-                d="M -40 -7 C -39.2 -9.8, -34.5 -10, -33.2 -7.8 C -32.2 -6, -34.6 -3.8, -37.8 -4.2 C -39.8 -4.5, -40.6 -5.8, -40 -7 Z"
-                fill="url(#coot-mesh-red)"
-                stroke="#C24432"
-                strokeWidth="0.85"
-                strokeOpacity="0.78"
-              />
-            </g>
+              {/* 3) Red -Fo-Fc negative difference-density chicken-wire pockets (subtle background parallax) */}
+              <g className="chibi-coot-parallax-back">
+                <g className="chibi-coot-red">
+                  {/* Compact negative difference lobe near shifted residue */}
+                  <path
+                    d="M 10.5 -9.5 C 11.4 -12.6, 16.4 -13, 18.4 -10.2 C 19.6 -8.4, 17.4 -5.4, 13.8 -5.8 C 11.4 -6.1, 9.9 -7.8, 10.5 -9.5 Z"
+                    fill="#C24432"
+                    fillOpacity="0.08"
+                  />
+                  <path
+                    d="M 10.5 -9.5 C 11.4 -12.6, 16.4 -13, 18.4 -10.2 C 19.6 -8.4, 17.4 -5.4, 13.8 -5.8 C 11.4 -6.1, 9.9 -7.8, 10.5 -9.5 Z"
+                    fill="url(#coot-mesh-red)"
+                    stroke="#C24432"
+                    strokeWidth="0.88"
+                    strokeOpacity="0.86"
+                  />
+                  {/* Tiny companion negative difference pocket on left */}
+                  <path
+                    d="M -40 -7 C -39.2 -9.8, -34.5 -10, -33.2 -7.8 C -32.2 -6, -34.6 -3.8, -37.8 -4.2 C -39.8 -4.5, -40.6 -5.8, -40 -7 Z"
+                    fill="url(#coot-mesh-red)"
+                    stroke="#C24432"
+                    strokeWidth="0.85"
+                    strokeOpacity="0.78"
+                  />
+                </g>
+              </g>
 
             {/* 4) Crisp Protein Stick Model nested inside the electron density */}
             <g strokeLinecap="round" strokeLinejoin="round">
@@ -1086,16 +1091,19 @@ export const ClosedLoopDiagram: React.FC = () => {
               />
 
               {/* Right residue: Alternate conformer B gently appearing inside the green +Fo-Fc cage */}
-              <g className="chibi-rotamer-b">
-                <path
-                  d="M 23 -2.5 L 33 -6.8 L 38.5 -4.5"
-                  fill="none"
-                  stroke="#1E8A5B"
-                  strokeWidth="1.65"
-                  strokeDasharray="1.8 1.3"
-                />
-                <line x1="36.5" y1="-5.3" x2="39.5" y2="-4.1" stroke="#C24432" strokeWidth="1.7" />
+              <g className="chibi-coot-parallax-front">
+                <g className="chibi-rotamer-b">
+                  <path
+                    d="M 23 -2.5 L 33 -6.8 L 38.5 -4.5"
+                    fill="none"
+                    stroke="#1E8A5B"
+                    strokeWidth="1.65"
+                    strokeDasharray="1.8 1.3"
+                  />
+                  <line x1="36.5" y1="-5.3" x2="39.5" y2="-4.1" stroke="#C24432" strokeWidth="1.7" />
+                </g>
               </g>
+            </g>
             </g>
           </g>
         </g>
